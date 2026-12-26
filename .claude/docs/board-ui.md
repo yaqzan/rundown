@@ -101,8 +101,9 @@ is very wide, so a column narrower than what it sits under or in must be centred
 - **Read and Watch are toggles there, not tabs** (owner, 2026-12-26: they "look like filters of the same page. So why
   don't we just migrate those down to the area with the sorts"). **Each toggles on its own** (owner, 2026-12-26), and
   both are off when the page loads, which is no filter. They ask for the verdict on the video's page (`verdictOf`):
-  Read alone is "Read it", Watch alone "Watch it", both "Read it, then watch" (not either). Videos with no verdict yet,
-  and finished ones, show only with both off. Shown on the feed and a topic's videos, never on Done; they don't narrow
+  Read alone is "Read it", Watch alone "Watch it", both "Read it, then watch" (not either). A video with no summary
+  is under Watch where its tile says "Watch it" (owner, 2026-12-26: many never get one, having no captions or under
+  150 words). Other videos with no verdict, and finished ones, show only with both off. Shown on the feed and a topic's videos, never on Done; they don't narrow
   Up next on the shelves or a page of names. A header tab or the logo lets go of them.
 - **In a narrow list** (container under 560px: phone, Up next) the row stays on one line: the sort shrinks, Shuffle is
   its icon, and the count is shown only for a search, a filter or a sync problem, on a line of its own.

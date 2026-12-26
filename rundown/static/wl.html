@@ -907,11 +907,13 @@
   function mustWatch(v) {
     return !!(v.post && v.post.watch_need === 'essential') || effectiveMode(v) === 'watch';
   }
-  // The verdict a video's page gives: 'watch', 'both' (read, then watch) or 'read'. None until a summary gives one.
+  // The verdict a video's page gives: 'watch', 'both' (read, then watch) or 'read'. Without a summary there is none,
+  // except 'watch' where the tile says "Watch it": with no captions, or hardly any words, there never will be one.
   function verdictOf(v) {
-    if (!v.post || !v.post.watch_need) return null;
-    if (isGone(v)) return 'read';
-    return mustWatch(v) ? 'watch' : v.post.watch_need === 'adds' ? 'both' : 'read';
+    const need = v.post && v.post.watch_need;
+    if (isGone(v)) return need ? 'read' : null;
+    if (mustWatch(v)) return 'watch';
+    return !need ? null : need === 'adds' ? 'both' : 'read';
   }
   function minutes(v) { return v.duration_s > 0 ? Math.max(1, Math.round(v.duration_s / 60)) : null; }
   // Two numbers on the picture, the one to do lit. Both lit: read it, and it is
