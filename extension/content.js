@@ -47,6 +47,8 @@
     .lede { font-size: 20px; line-height: 1.45; font-weight: 500; }
     h3 { margin-top: 8px; font-size: 18px; line-height: 1.35; }
     ul { padding-left: 20px; } li + li { margin-top: 10px; }
+    ol { padding-left: 2em; } ol.tall li + li { margin-top: 18px; } ol.tall li > strong:first-child { display: block; }
+    li::marker { color: var(--grey); }
     a { color: var(--link); }
     .time { padding: 1px 8px; border-radius: 6px; background: var(--fill); color: var(--onfill); font-size: 14px; font-weight: 700; }
     .form { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 10px 28px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 14px; line-height: 20px; }
@@ -92,7 +94,7 @@
     const out = [];
     let open = null, skip = false; // open: the paragraph or list the next line may belong to
     for (const line of lines.map(l => l.trim())) {
-      const head = /^(?:#{1,6}\s+(.*)|\*\*([^*]+)\*\*)$/.exec(line), item = /^[-*]\s+(.*)$/.exec(line);
+      const head = /^(?:#{1,6}\s+(.*)|\*\*([^*]+)\*\*)$/.exec(line), item = /^[-*]\s+(.*)$/.exec(line), entry = /^(\d{1,4})\. (\*\*[^*]+\*\*.*)$/.exec(line);
       if (head) skip = noParts && /^worth watching yourself$/i.test(head[1] || head[2]);
       if (skip) continue;
       if (!line) open = null;
@@ -103,6 +105,10 @@
       else if (item) {
         if (!open || open.tagName !== 'UL') out.push(open = el('ul'));
         open.append(el('li', {}, ...inline(item[1], parts)));
+      } else if (entry) { // a numbered summary
+        if (!open || open.tagName !== 'OL') out.push(open = el('ol'));
+        open.append(el('li', { value: +entry[1] }, ...inline(entry[2], parts)));
+        open.className = open.children.length <= 25 ? 'tall' : ''; // a long list is one line each
       } else if (open) (open.lastElementChild && open.tagName === 'UL' ? open.lastElementChild : open).append(' ', ...inline(line, parts));
       else out.push(open = el('p', {}, ...inline(line, parts)));
     }

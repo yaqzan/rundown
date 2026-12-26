@@ -326,6 +326,11 @@
   .story .aside h3 { margin-bottom: 2px; font-size: 21px; text-wrap: balance; }
   .story h3, .story h4 { font: 700 19px/1.3 Roboto, "Helvetica Neue", Arial, sans-serif; }
   .story ul { margin: 0; padding-left: 22px; }
+  .story ol { margin: 0; padding-left: 2em; }
+  .story ol li + li { margin-top: 10px; }
+  .story ol.tall li + li { margin-top: 24px; }
+  .story ol.tall li > strong:first-child { display: block; margin-bottom: 4px; font: 700 19px/1.4 Roboto, "Helvetica Neue", Arial, sans-serif; text-wrap: balance; }
+  .story ol li::marker { font: 700 17px Roboto, "Helvetica Neue", Arial, sans-serif; color: var(--grey); }
   .story code { font: 16px ui-monospace, Consolas, monospace; }
   .still { margin: 6px 0 0; }
   .still img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 12px; background: var(--raised); filter: brightness(.9); }
@@ -2757,8 +2762,11 @@
   function renderMarkdown(raw) {
     const lines = esc(raw).split('\n');
     const parts = [];
-    let list = null, para = null, i = 0;
+    let list = null, items = null, para = null, i = 0;
     function flushList() {
+      // A numbered summary: a heading over each entry, or one line each when the list is long (LINES in gist_write.py).
+      if (items) parts.push('<ol' + (items.length <= 25 ? ' class="tall"' : '') + '>' + items.join('') + '</ol>');
+      items = null;
       if (list && list.length) parts.push('<ul class="md-ul">' + list.map(t => '<li>' + t + '</li>').join('') + '</ul>');
       list = null;
     }
@@ -2792,6 +2800,13 @@
         i++; continue;
       }
       if (/^-{3,}\s*$/.test(trimmed)) { flushPara(); flushList(); parts.push('<hr class="md-hr">'); i++; continue; }
+      const entry = trimmed.match(/^(\d{1,4})\. (\*\*[^*]+\*\*.*)$/);
+      if (entry) {
+        flushPara();
+        if (!items) { flushList(); items = []; }
+        items.push('<li value="' + entry[1] + '">' + mdInline(entry[2]) + '</li>');
+        i++; continue;
+      }
       const listItem = line.match(/^\s*-\s+(.*)$/);
       if (listItem) {
         flushPara();
@@ -3132,7 +3147,7 @@
   function shortParagraphs(md) {
     const words = s => s.split(/\s+/).length;
     const cut = p => {
-      if (words(p) <= LONG || /^\s*([-#>|`]|\*\*)/.test(p)) return p;
+      if (words(p) <= LONG || /^\s*([-#>|`]|\*\*|\d+\. \*\*)/.test(p)) return p;
       const ends = /([\w%’')\]]+)[.!?]+["”’)*]*\s+(?=["“‘(*]*[A-Z0-9])/g;
       let m, best = 0;
       while ((m = ends.exec(p))) {
@@ -3154,7 +3169,7 @@
     const wrap = (h, cls) => { const s = document.createElement('section'), rest = under(h); s.className = cls; s.append(h, ...rest); return s; }; // takes them out of the box
     const text = [];
     for (let n = box.firstElementChild; n && n.tagName !== 'H3'; n = n.nextElementSibling) if (n.tagName === 'P') text.push(n);
-    if (text.length > 1) text[0].className = 'opener';
+    if (text.length > 1 || text.length && box.querySelector('ol')) text[0].className = 'opener';
 
     const parts = find(/^worth watching yourself$/i), see = parts && wrap(parts, 'see');
     const more = find(/^one more thing(:|$)/i);

@@ -106,6 +106,11 @@ def _story(gist: str, vid: str, post: dict) -> str:
     kind, show, fenced = "", True, False
 
     def flush():
+        if block and kind == "ol":   # a numbered summary; a long one is one line each, as on the board
+            tall = ' class="tall"' if len(block) <= 25 else ""
+            out.append(f"<ol{tall}>" + "".join('<li value="{}">{}</li>'.format(b.split(".")[0], _inline(b.split(". ", 1)[1], vid, parts))
+                                               for b in block) + "</ol>")
+            block.clear()
         if block:
             tag = "li" if kind == "ul" else "p"
             body = "".join(f"<{tag}>{_inline(b, vid, parts)}</{tag}>" for b in block)
@@ -120,6 +125,7 @@ def _story(gist: str, vid: str, post: dict) -> str:
             continue
         head = re.fullmatch(r"#{1,6}\s+(.*)|\*\*([^*]+)\*\*", line)
         item = re.fullmatch(r"[-*]\s+(.*)", line)
+        entry = re.fullmatch(r"\d{1,4}\. \*\*[^*]+\*\*.*", line)
         if head:
             flush()
             name = (head[1] or head[2]).strip()
@@ -136,6 +142,11 @@ def _story(gist: str, vid: str, post: dict) -> str:
                 flush()
             kind = "ul"
             block.append(item[1])
+        elif entry:
+            if kind != "ol":
+                flush()
+            kind = "ol"
+            block.append(line)
         elif block:
             block[-1] += " " + line
         else:
@@ -198,6 +209,8 @@ def _shell(title: str, body: str, head: str = "") -> str:
   article {{ margin: 22px 0 28px; padding-top: 4px; border-top: 1px solid var(--line); font: 19px/1.66 Georgia, serif; }}
   h2 {{ margin: 34px 0 8px; font: 700 19px/1.3 Roboto, "Helvetica Neue", Arial, sans-serif; }}
   ul {{ padding-left: 22px; }} li + li {{ margin-top: 10px; }}
+  ol {{ padding-left: 2em; }} ol.tall li + li {{ margin-top: 22px; }} li::marker {{ color: var(--grey); }}
+  ol.tall li > strong:first-child {{ display: block; font: 700 18px/1.4 Roboto, "Helvetica Neue", Arial, sans-serif; }}
   .time {{ display: inline-block; padding: 0 9px; border-radius: 6px; background: var(--fill); color: var(--onfill); font: 700 14px/26px Roboto, Arial, sans-serif; text-decoration: none; }}
   .time:hover {{ color: var(--onfill); filter: brightness(1.12); }}
   @media (max-width: 619px) {{ iframe {{ width: calc(100% + 40px); margin: 0 -20px; border-radius: 0; }} h1 {{ font-size: 27px; }} .lede {{ font-size: 20px; }} article {{ font-size: 18px; }} }}

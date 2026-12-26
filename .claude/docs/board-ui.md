@@ -247,6 +247,9 @@ its own headline (`**One more thing: <headline>**`; owner: "I dont think it shou
 its own headline"; one not written yet shows only the dots), parts to watch as rows at the end
 (left out when the video is gone or `unnecessary`). `setStory` arranges what `renderMarkdown` made; apart from the two headings it changes no word;
 `shortParagraphs` cuts a paragraph over 85 words in two at a sentence end (checked on all 2,319).
+**A numbered summary** (watch-later.md) is one `<ol>` that keeps the file's numbers: up to 25 entries each heading has its own line
+(`ol.tall`), longer lists run on after a bold heading. It has one paragraph, so no stills. `rundown/public.py` and `extension/content.js`
+read the same format: change all three together.
 **Stills** (not on `unnecessary` or gone videos): YouTube keeps a frame at about 1/4, 1/2 and 3/4 of every video (`maxres1-3.jpg`, else `hq1-3.jpg`; a missing size
 comes back as a tiny grey picture, not an error). "Play from" plays on without a stop, so 30 seconds of it counts as watched (a video under two
 minutes ends first and doesn't).

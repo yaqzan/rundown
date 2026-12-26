@@ -37,6 +37,7 @@ stage is resumable and rerunnable.
 | tag-list.json | the owner's approved list (2026-12-24), by hand | shelf -> tag -> what it covers: the only tags there are, and the order of the Topics tab |
 | tag-icons.json | by hand | tag -> `{icon, svg}`: what goes inside a 24x24 svg (Lucide, ISC), one per tag, for the watch page. A tag added to the list wants one here |
 | tags.json | gist_write / by hand | video id -> its tags, main one first; `[]` = none fits. An entry is never written over |
+| lists.json | gist_write / by hand | video id -> its items, for a video whose summary is numbered; `[]` = prose. An entry is never written over |
 | cleared.json | board | the owner's answer for a tag of old videos |
 | pages/<name>.json | topic_page | topic pages; `pages/reading/` keeps what each transcript gave |
 | rec-matches.jsonl + rec-elo.json | Compare mode | Worth-Elo pairwise history + fitted scores |
@@ -123,7 +124,9 @@ Per video, all through `claude -p` with no settings, no MCP and an empty folder:
 
 | Step | Model | Prompt (`rundown/prompts/`) |
 |---|---|---|
+| Is it a list, and does the title say so? | Sonnet | `IS_LIST` in the script; the answer is kept in `lists.json` |
 | Write the summary | Opus 4.6 | `summary.md`, `{words}` from the transcript's length |
+| ... of a list video, numbered | Sonnet 5.6 | `numbered.md` |
 | Check it against the transcript, fix misheard names | Sonnet | `CHECK` in the script; code swaps the quotes |
 | Worth watching, scores, does the title deliver | Opus | `verdict.md` + taste.md + channels.md + cover and three frames |
 | Parts worth seeing (skipped when `unnecessary`; none is a fine answer) | Opus | `parts.md` + `watch_why`, cover and frames |
@@ -134,6 +137,16 @@ Per video, all through `claude -p` with no settings, no MCP and an empty folder:
 - **The briefs and models were chosen by the owner in 14 blind rounds** (log: `wl/prose/style.md`, texts in `wl/prose/r*`).
   Keep them short and don't add a rule per complaint: at over 6,000 words of rules the owner called the result "so poorly
   written". AI judges are no guide to their taste: they preferred that version 35 to 5.
+- **A list video gets a numbered summary** (`numbered: 1`; owner, 2026-12-26: "13 Things I Wish I Knew" "should be numbered", but "be
+  selective"). Both have to hold: the video goes through separate items, and its title says so by a count or a set
+  ("every", "best", "mistakes"). About 130 videos are lists without a title that says so; they stay prose. In the file:
+  an opening paragraph, then a line `3. **Heading** text` per item, no blank lines between; a countdown keeps its numbers.
+  Over 25 items (`LINES`) each is one short sentence. Sonnet writes these: a third of Opus 4.6's mistakes in ten videos,
+  and picked blind 2 to 1; what decided was length ("The conciseness is great"), headings that read on their own and no
+  em dashes. Don't ask for a closing line: every model made up a moral. (`wl/prose/numbered/`)
+- `--numbered N` (or ids; dry run without `--apply`) turns the prose summaries of the videos in `lists.json` into numbered
+  ones, from the old text and the transcript. Only the summary and the wording of the parts change; the old page is in
+  `wl/summaries-before-numbered/`. An entry of `lists.json` is never written over: `[]` by hand keeps a video in prose.
 - **The presenter tells it** (`voice: 1`; owner, 2026-12-24, after a side-by-side on five videos,
   `wl/prose/voice1/`): the summary is first person, except that an interview
   (asked and answered, or a host with a guest) is told in the third person (owner, 2026-12-25); the extra paragraph is about the point the video makes, not a
