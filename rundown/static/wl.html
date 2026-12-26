@@ -2924,7 +2924,7 @@
     // The second line's link ends it, held to the last phrase so it never wraps alone (between two phrases it looked broken).
     const phrase = tipHTML(short, detail), last = '<span class="say">' + (title || phrase) + (watch ? page : split ? '' : tube) + '</span>';
     return '<div class="verdict"><span class="wayicons">' + dots + '</span><div><strong>' + head + '</strong><p>' +
-      '<span class="say">' + tipHTML(short, detail) + (watch ? page : split ? '' : tube) + '</span>' + (title ? '<span class="sep" aria-hidden="true">·</span>' + title : '') + '</p></div></div>';
+      (title ? phrase + '<span class="sep" aria-hidden="true">·</span>' : '') + last + '</p></div></div>';
   }
   function sentence(s) {
     s = esc(s.trim().charAt(0).toUpperCase() + s.trim().slice(1));
