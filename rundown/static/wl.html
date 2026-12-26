@@ -2921,6 +2921,8 @@
     const detail = [gone && p.watch_need === 'essential' ? 'The summary has only part of it.' : '', screen,
       p.verdict_note ? sentence(p.verdict_note) : ''].filter(Boolean).join(' ');
     const title = titleHTML(p);
+    // The second line's link ends it, held to the last phrase so it never wraps alone (between two phrases it looked broken).
+    const phrase = tipHTML(short, detail), last = '<span class="say">' + (title || phrase) + (watch ? page : split ? '' : tube) + '</span>';
     return '<div class="verdict"><span class="wayicons">' + dots + '</span><div><strong>' + head + '</strong><p>' +
       '<span class="say">' + tipHTML(short, detail) + (watch ? page : split ? '' : tube) + '</span>' + (title ? '<span class="sep" aria-hidden="true">·</span>' + title : '') + '</p></div></div>';
   }

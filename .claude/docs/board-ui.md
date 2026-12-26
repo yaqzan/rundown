@@ -178,8 +178,10 @@ A page of its own that hides the list (a topic opened on its videos is the excep
   topic stays when you leave it, as between tabs (owner, 2026-12-25: "leave it").
 - **Two links to copy, in the verdict** (owner, 2026-12-26, moving the public link off the channel line): each sits by
   the words it is about. `https://<RUNDOWN_PUBLIC_HOST>/watch?v=<id>` (only with a public name set) by the reading,
-  `https://youtu.be/<id>` (not on a gone video) by "No need to watch"; on a "Watch it" video the
-  YouTube one is up by "Watch it" and ours below; "Read 3 min, watch 6 min" holds both, one after each half. The public page is the one strangers can
+  `https://youtu.be/<id>` (not on a gone video) on the "No need to watch" line; on a "Watch it" video the
+  YouTube one is up by "Watch it" and ours on the second line; "Read 3 min, watch 6 min" holds both, one after each half.
+  A second-line icon goes at the end of the line, after the title phrase (owner picked from mockups, 2026-12-26: between
+  the two phrases "doesnt really look good"). The public page is the one strangers can
   read (`rundown/public.py`, its own small HTML: a look change here doesn't reach it). Neither shows without a summary.
 - **A topic with a page of names** (`scripts/topic_page.py`, matched by the page's file name, `board-games` for "Board
   games") opens on it, with "Videos" beside it; a page with no topic of that name gets its own card. Such a page runs to
