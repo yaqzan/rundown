@@ -170,7 +170,9 @@ page, `ytdlp.py` sends no cookies, and the signed-in Edge opens only the Watch L
   `infer_added.py`. After "no clean transcript" the late text can land in the NEXT video (it happened): retry the failed
   ones first, a `same transcript as` refusal then names the wrong one. Delete its `wl/edge/<id>.json` and read it again.
 - Phone saves: after a block the next try is the same kind of browser's (`saved.py`, `blocked`), then they take turns.
-- A signed-out browser can't read age-restricted videos. Those stay without a summary.
+- A signed-out browser can't read age-restricted videos. Those stay without a summary, unless the owner names one to read in
+  their own browser (done once, 2026-12-26). `edge_grab.py import` skips it, because the index already calls it finished: leave
+  that id out of what `_load_resume` returns.
 
 ## Taking videos off YouTube's list
 
