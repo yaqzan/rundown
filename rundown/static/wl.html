@@ -151,11 +151,17 @@
   body.reading .seen, .sheet.draggable .seen { display: none; }
 
   /* -- Done: what is not reviewed yet, and what is still on YouTube's Watch Later -- */
+  .sec { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: -8px; padding: 0 6px; }
+  .sec h2 { margin: 0; font-size: 18px; line-height: 1.4; }
+  .sec p { margin: 0; color: var(--grey); font-size: 14px; }
+  .sec ~ .sec { margin-top: 12px; padding-top: 24px; border-top: 1px solid var(--line); }
+  .sec .strip { flex-basis: 100%; margin: 0 -6px; padding: 8px 10px 0; }
   .unreviewed { color: var(--ink); font-weight: 600; }
   .unreviewed::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--fill); }
   .out { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 7px; color: var(--grey); font-size: 14px; }
-  body.reading .out, body.reading #outNote { display: none; }
-  #outNote .br { flex-basis: 100%; } /* each thing it says on its own line */
+  body.reading .out, body.reading #outNote, body.reading .sec :is(p, .strip) { display: none; }
+  body.reading .sec { margin: 0; padding: 10px 8px 4px; } /* Up next is not a grid: nothing to pull back */
+  .strip .br { flex-basis: 100%; } /* each thing it says on its own line */
 
   /* -- Topics: a page of its own, in one readable column -- */
   .side { max-width: 860px; margin: 0 auto; padding: 14px 16px 48px; }
@@ -504,6 +510,8 @@
     #axisRow { order: 1; }
     .axis .toolbtn { padding: 0 12px; }
     .strip { padding: 0 14px 10px; }
+    .sec { margin-bottom: 0; padding: 0 14px; }
+    .sec .strip { margin: 0 -14px; padding: 8px 14px 0; }
     #jobs { padding: 10px 14px 0; }
     .sheet { padding: 0; gap: 14px 12px; }
     .empty { padding: 40px 16px; }
@@ -655,6 +663,7 @@
   let counts = {};
   let filtered = [];
   let renderIndex = 0;
+  let sections = []; // Done's headings: { at: index in the list, name, n, say, out: the Watch Later lines go here }
   let searchTerm = '';
   let sortKey = 'foryou';
   let publicHost = ''; // where strangers may read a summary; empty: nowhere
@@ -1783,6 +1792,14 @@
     } else {
       list.sort(SORTERS[sortNow()] || SORTERS.best);
     }
+    // Done is two stretches: what still needs a review, then the rest. Not on a drag axis: that is one ranking.
+    sections = [];
+    if (selectedPreset === 'consumed' && !linkId && !consumedDragEnabled() && !letGoOpen()) {
+      const todo = list.filter(toReview), rest = list.filter(v => !toReview(v));
+      list = todo.concat(rest);
+      if (todo.length) sections.push({ at: 0, name: 'To review', n: todo.length, say: todo.some(v => v.on_list) ? 'Stays on Watch Later until you grade or score it.' : '' });
+      if (rest.length) sections.push({ at: todo.length, name: 'Rated', n: rest.length, out: true });
+    }
     filtered = list;
     renderIndex = 0;
     const board = $('board');
@@ -1794,11 +1811,13 @@
     if (keep) window.scrollTo(0, scrollY);
     listEl().scrollTop = listY; // Up next scrolls by itself on a laptop
 
-    $('matchCount').textContent = filtered.length.toLocaleString() + (filtered.length === 1 ? ' video' : ' videos') +
+    // under headings the headings do the counting
+    const counted = sections.length ? '' : filtered.length.toLocaleString() + (filtered.length === 1 ? ' video' : ' videos');
+    $('matchCount').textContent = (counted +
       (consumedDragEnabled() ? '. Press and hold one to move it.' : '') +
       (syncProblem ? '. Watch Later sync failed: ' + syncProblem + '.' : '') +
       (!searchesInside(term) ? '' : inside.term !== term ? '. Searching inside the videos…'
-        : inside.failed ? ". Couldn't search inside the videos." : '');
+        : inside.failed ? ". Couldn't search inside the videos." : '')).replace(/^\. /, '');
     $('matchCount').classList.toggle('plain', !term && !selectedFilters.size && !syncProblem);
     renderOutNote();
     const empty = $('emptyState');
@@ -1843,7 +1862,7 @@
 
   function rowMetaHTML(v) {
     const parts = [];
-    if (selectedPreset === 'consumed' && v.watched && !reviewed(v)) parts.push('<span class="unreviewed" title="Finished, with no grade or scores from you">Not reviewed</span>');
+    if (consumedDragEnabled() && toReview(v)) parts.push('<span class="unreviewed" title="Finished, with no grade or scores from you">Not reviewed</span>');
     if (v.channel) parts.push(esc(v.channel));
     const age = fmtAge(v.upload_date);
     if (age) parts.push(age);
@@ -1903,8 +1922,17 @@
       '<button type="button" data-leave="confirmed" data-letgo>Remove ' + (asks === 1 ? 'it' : 'all ' + asks.toLocaleString()) + '</button>';
     if (ask || show) lines.push(ask + show);
     if (going) lines.push('<span>' + going.toLocaleString() + (going === 1 ? ' comes' : ' come') + ' off when you next open Watch Later on YouTube, in the browser with the Rundown extension.</span>');
-    $('outNote').hidden = !lines.length;
-    $('outNote').innerHTML = lines.join('<i class="br"></i>');
+    // under "Rated" once that heading is drawn, above the list until then
+    const slot = $('board').querySelector('[data-outlines]'), at = slot || $('outNote');
+    if (slot) $('outNote').hidden = true;
+    at.hidden = !lines.length;
+    at.innerHTML = lines.join('<i class="br"></i>');
+  }
+
+  function sectionHTML(i) {
+    const s = sections.find(x => x.at === i);
+    return !s ? '' : '<li class="sec"><h2>' + s.name + ' ' + s.n.toLocaleString() + '</h2>' + (s.say ? '<p>' + s.say + '</p>' : '') +
+      (s.out ? '<div class="strip" data-outlines hidden></div>' : '') + '</li>';
   }
 
   function rowHTML(v, i) {
@@ -1921,8 +1949,9 @@
     const start = renderIndex;
     const slice = filtered.slice(start, start + BATCH);
     renderIndex += slice.length;
-    $('board').insertAdjacentHTML('beforeend', slice.map((v, k) => rowHTML(v, start + k)).join(''));
-    Array.from($('board').children).slice(start).forEach(el => sightings.observe(el));
+    const had = $('board').children.length;
+    $('board').insertAdjacentHTML('beforeend', slice.map((v, k) => sectionHTML(start + k) + rowHTML(v, start + k)).join(''));
+    Array.from($('board').children).slice(had).forEach(el => { if (el.dataset.id) sightings.observe(el); });
     if (start) renderOutNote(); // more to take; renderBoard draws it for the first batch
   }
 
@@ -1942,6 +1971,7 @@
   }, { rootMargin: '800px 0px', scrollMargin: '800px 0px' }).observe($('sentinel')); // scrollMargin: the laptop's Up next scrolls by itself
 
   $('board').addEventListener('click', e => {
+    if (e.target.closest('[data-outlines]')) { outClick(e); return; }
     const row = e.target.closest('.row');
     if (!row || e.detail > 1) return; // a double click's second half would land on Up next
     const guess = e.target.closest('[data-action="guess"]');
@@ -2367,6 +2397,7 @@
   // Where a video stands after it was marked, or the mark was taken back; the server does the same.
   const approved = v => !!(v.watched && v.rating && v.stage === 'post'); // finished with a grade, not a guess
   const reviewed = v => approved(v) || hasScores(v); // a finished video has no way off Watch Later without it
+  const toReview = v => !!v.watched && !reviewed(v);
   function setStanding(v) {
     v.leaving = !((v.dropped || (v.watched && reviewed(v))) && v.on_list) ? null :
       v.leaving && v.leaving !== 'staged' ? v.leaving : approved(v) ? 'confirmed' : 'staged';
@@ -2392,13 +2423,14 @@
     const state = what === 'back' ? (list[0] && approved(list[0]) ? 'kept' : null) : what;
     try { await setLeaving(list.map(v => v.id), state); } finally { sideBusy = false; }
   }
-  $('outNote').addEventListener('click', e => {
+  $('outNote').addEventListener('click', outClick);
+  function outClick(e) {
     const btn = e.target.closest('button');
     if (!btn || e.detail > 1) return;
-    if ('show' in btn.dataset) { showLetGo = !showLetGo; renderBoard(); return; }
+    if ('show' in btn.dataset) { showLetGo = !showLetGo; renderBoard(); window.scrollTo(0, 0); return; } // the button is far down the page, the new list starts at the top
     // The let-go line names them all, drawn or not: they were let go together and are counted on the button.
     answerLeave('letgo' in btn.dataset ? letGo.filter(v => v.leaving === 'staged') : drawnStaged().filter(v => !v.dropped), 'confirmed');
-  });
+  }
 
   function sideFailed(e) {
     $('loadError').textContent = "Couldn't save that: " + e.message + '. Try again.';

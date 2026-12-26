@@ -135,18 +135,21 @@ is very wide, so a column narrower than what it sits under or in must be centred
 
 **Clear out is part of Done** (owner, 2026-12-26: "show the ones we finished and a visual indicator for which we haven't
 reviewed yet which is essentially what clear out is").
-- A video finished without the owner's grade or Enjoy / Learn / Use scores reads "Not reviewed" behind a dot, first in
-  its channel line, on Done only. **It can't come off Watch Later** (owner, 2026-12-26: "In order to remove from watch
+- **Two sections, one page** (owner picked "B" from mockups, 2026-12-26, over a stage switch with S to F buttons on each
+  card): "To review n" (finished, no grade or scores) on top, "Rated n" below, each in the picked sort, each heading only
+  when it has videos. They replace the video count. The Watch Later lines sit under "Rated" (above the list until that
+  heading is drawn). No sections on the drag axes (one ranking), in the let-go list or for a pasted link.
+- A video to review reads "Not reviewed" behind a dot on the drag axes, where no heading says so. **It can't come off Watch Later** (owner, 2026-12-26: "In order to remove from watch
   later, it should be reviewed"): no Remove, Keep there or place in "Remove all", and a Remove said earlier doesn't
   count (`leaving.states`, so the server and extension hold to it too). The Done tab's number doesn't count it.
 - One marked "Not for me" (that is an answer), or scored without a grade, and still on YouTube's Watch Later (`leaving: staged`), stays
-  there until the owner says so: "Remove" / "Keep there" on its card, or "Remove all n" above the list (**only the cards
+  there until the owner says so: "Remove" / "Keep there" on its card, or "Remove all n" in the lines under "Rated" (**only the cards
   drawn**, "Remove these n" while more are further down, so a search narrows it too). **Finished and graded needs no Remove** (owner, 2026-12-25: "if I rate it, then just queue it
   for removal"; then asked for the ungraded ones back): those are `confirmed` at once. A confirmed card says "Coming off
   Watch Later" with "Don't remove"; that and un-marking take one back. How removal happens: watch-later.md "Taking videos
   off YouTube's list".
 - **"Not for me" ones are never mixed in with the finished videos** (owner picked "B" from screenshots, 2026-12-26):
-  above the list, "47 videos you let go are still on it too. Remove all 47 / Show them". That button takes all of them,
+  in the lines under "Rated", "47 videos you let go are still on it too. Remove all 47 / Show them". That button takes all of them,
   drawn or not (narrowed by search and filters). "Show them" swaps the list for just those (Keep there, Don't remove),
   "Back to finished" swaps back, as do a new search and a filter; no Show on Enjoy / Learn / Use. The Done tab's number includes them.
 - The buttons are hidden in Up next (watch page).
