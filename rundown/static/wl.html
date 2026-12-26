@@ -1841,7 +1841,7 @@
 
   function rowMetaHTML(v) {
     const parts = [];
-    if (selectedPreset === 'consumed' && v.watched && !approved(v) && !hasScores(v)) parts.push('<span class="unreviewed" title="Finished, with no grade or scores from you">Not reviewed</span>');
+    if (selectedPreset === 'consumed' && v.watched && !reviewed(v)) parts.push('<span class="unreviewed" title="Finished, with no grade or scores from you">Not reviewed</span>');
     if (v.channel) parts.push(esc(v.channel));
     const age = fmtAge(v.upload_date);
     if (age) parts.push(age);
@@ -2207,6 +2207,7 @@
       // Together: a page being closed doesn't live to send a second one. The server takes them in either order.
       const got = await Promise.allSettled(sends.map(([to, body]) => post('/api/wl/' + to, Object.assign({ video_id: id }, body))));
       const out = { error: '', finished: false };
+      setStanding(byId(id)); // a score counts as a review
       got.forEach((r, i) => {
         const [to, body] = sends[i];
         if (r.status === 'fulfilled') { if (body.watched) out.finished = true; return; }
@@ -2363,8 +2364,9 @@
 
   // Where a video stands after it was marked, or the mark was taken back; the server does the same.
   const approved = v => !!(v.watched && v.rating && v.stage === 'post'); // finished with a grade, not a guess
+  const reviewed = v => approved(v) || hasScores(v); // a finished video has no way off Watch Later without it
   function setStanding(v) {
-    v.leaving = !((v.watched || v.dropped) && v.on_list) ? null :
+    v.leaving = !((v.dropped || (v.watched && reviewed(v))) && v.on_list) ? null :
       v.leaving && v.leaving !== 'staged' ? v.leaving : approved(v) ? 'confirmed' : 'staged';
   }
 

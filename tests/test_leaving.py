@@ -1,4 +1,5 @@
-"""Rule (owner): nothing comes off YouTube's Watch Later unless they finished and graded that video (2026-12-25) or said Remove for it (2026-12-23).
+"""Rule (owner): nothing comes off YouTube's Watch Later unless they finished and graded that video (2026-12-25) or said Remove for it
+(2026-12-23), and a finished one can't be given that Remove before they have reviewed it, with a grade or a score (2026-12-26).
 
 Taking one off can't be undone from here: its place in the list is gone.
 """
@@ -18,14 +19,19 @@ class TestLeaving(unittest.TestCase):
                 "open": {"rating": "S"}}
         leaving.decide(root, ["yes"], "confirmed")
         leaving.decide(root, ["no"], "kept")
-        self.assertEqual(leaving.states(root, done, ["phone"]), {"new": "confirmed", "bare": "staged", "yes": "confirmed", "no": "kept"})
-        self.assertEqual(leaving.states(root, {"aside": {"dropped": True}}, []), {"aside": "staged"})   # not finished
+        # "bare" has only a guess made before reading: finished, not reviewed
+        self.assertEqual(leaving.states(root, done, ["phone"], {}), {"new": "confirmed", "yes": "confirmed", "no": "kept"})
+        leaving.decide(root, ["bare"], "confirmed")   # a Remove said before this rule doesn't count
+        self.assertNotIn("bare", leaving.states(root, done, [], {}))
+        leaving.void(root, "bare", done["bare"], {})   # ... and is forgotten, so scoring it later asks again
+        self.assertEqual(leaving.states(root, done, [], {"bare": {"interest": 4}})["bare"], "staged")   # scored: now it can be asked about
+        self.assertEqual(leaving.states(root, {"aside": {"dropped": True}}, [], {}), {"aside": "staged"})   # not finished
         leaving.decide(root, ["new"], "kept")   # "Don't remove" outlasts the finish
-        self.assertEqual(leaving.states(root, done, [])["new"], "kept")
+        self.assertEqual(leaving.states(root, done, [], {})["new"], "kept")
         # the mark taken back: whatever was said before, it stays on YouTube
-        self.assertNotIn("yes", leaving.states(root, {**done, "yes": {"watched": False}}, []))
+        self.assertNotIn("yes", leaving.states(root, {**done, "yes": {"watched": False}}, [], {}))
         leaving.decide(root, ["yes"], None)
-        self.assertEqual(leaving.states(root, done, [])["yes"], "confirmed")
+        self.assertEqual(leaving.states(root, done, [], {})["yes"], "confirmed")
 
     def test_the_extension_gets_and_reports_only_confirmed_videos(self):
         videos = [{"id": "staged", "leaving": "staged"}, {"id": "kept", "leaving": "kept"}, {"id": "yes", "leaving": "confirmed"}]

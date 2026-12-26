@@ -967,7 +967,7 @@ def _wl_build_payload() -> dict:
     going, cleared, off_list = {}, {}, set(left)
     try:
         off_list |= saved.off_list(saved.load(_WL_ROOT))
-        going = leaving.states(_WL_ROOT, ratings, off_list)
+        going = leaving.states(_WL_ROOT, ratings, off_list, evals)
         cleared = leaving.load(_WL_ROOT, "cleared.json")
     except (OSError, ValueError, KeyError) as e:  # a damaged side file must not take the board down
         print(f"leaving not available: {type(e).__name__}: {e}")
@@ -1493,6 +1493,7 @@ def wl_rate(body: _WlRateBody):
         _wl_write_ratings(ratings)
     if not entry.get("watched") and not entry.get("dropped"):
         leaving.unmarked(_WL_ROOT, [vid])
+    _wl_void_remove(vid)
     # What "For you" learns from. The tick on a card (watched, nothing else) says nothing about wanting more.
     if "rating" in present and body.stage == "post":
         _note_event(vid, body.rating, instead_of=_WL_RATING_LETTERS)
@@ -1502,6 +1503,15 @@ def wl_rate(body: _WlRateBody):
         _note_event(vid, "dropped" if body.dropped else None, instead_of={"dropped"})
 
     return {"ok": True, "rated": len(ratings)}
+
+
+def _wl_void_remove(vid: str) -> None:
+    """After a mark or a score changed: see leaving.void."""
+    with _wl_ratings_lock:
+        r = _wl_load_ratings().get(vid) or {}
+    with _wl_evals_lock:
+        e = _wl_load_evals().get(vid) or {}
+    leaving.void(_WL_ROOT, vid, r, e)
 
 
 @app.post("/api/wl/eval")
@@ -1594,6 +1604,7 @@ def wl_eval(body: _WlEvalBody):
             entry["rated_at"] = datetime.now().isoformat(timespec="seconds")
             ratings[vid] = entry
             _wl_write_ratings(ratings)
+    _wl_void_remove(vid)
 
     return {"ok": True, "evaluated": len(evals)}
 

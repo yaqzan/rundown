@@ -135,9 +135,10 @@ is very wide, so a column narrower than what it sits under or in must be centred
 **Clear out is part of Done** (owner, 2026-12-26: "show the ones we finished and a visual indicator for which we haven't
 reviewed yet which is essentially what clear out is").
 - A video finished without the owner's grade or Enjoy / Learn / Use scores reads "Not reviewed" behind a dot, first in
-  its channel line, on Done only. Scored but ungraded has no dot and still waits for Remove / Keep there; the Done tab's
-  number counts those waiting, not the dots.
-- One marked "Not for me", or finished without a grade, and still on YouTube's Watch Later (`leaving: staged`), stays
+  its channel line, on Done only. **It can't come off Watch Later** (owner, 2026-12-26: "In order to remove from watch
+  later, it should be reviewed"): no Remove, Keep there or place in "Remove all", and a Remove said earlier doesn't
+  count (`leaving.states`, so the server and extension hold to it too). The Done tab's number doesn't count it.
+- One marked "Not for me" (that is an answer), or scored without a grade, and still on YouTube's Watch Later (`leaving: staged`), stays
   there until the owner says so: "Remove" / "Keep there" on its card, or "Remove all n" above the list (**only the cards
   drawn**, "Remove these n" while more are further down, so a search narrows it too). **Finished and graded needs no Remove** (owner, 2026-12-25: "if I rate it, then just queue it
   for removal"; then asked for the ungraded ones back): those are `confirmed` at once. A confirmed card says "Coming off

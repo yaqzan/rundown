@@ -1,9 +1,9 @@
 """Videos on their way out of YouTube's own Watch Later list, and the tags cleared from this one.
 
 YouTube has no way in for programs, so removing happens on the signed-in list page
-(extension/sync.js; by hand: scripts/wl-remove.js). Finishing a video with a grade is the owner's yes: it is
-`confirmed`. Finished without a grade, or "Not for me", it is `staged` until they say remove or leave it there (`kept`).
-Taking the mark back takes the video off the way out again, whatever was said before.
+(extension/sync.js; by hand: scripts/wl-remove.js). A finished video has no way off until the owner has reviewed
+it (a grade or a score). Finishing with a grade is their yes: it is `confirmed`. Scored without a grade, or "Not for
+me", it is `staged` until they say remove or leave it there (`kept`). Taking the mark back takes the video off the way out again, whatever was said before.
 
 wl/leaving.json  {video id: {state: confirmed | kept | removed, at}}
 wl/cleared.json  {tag: {answer: all | best | none, at}}; wl/tags.json {id: [tags]}, a video is asked about under its first
@@ -71,12 +71,28 @@ def _graded(r: dict) -> bool:
     return bool(r.get("watched") and r.get("rating") and r.get("stage") == "post")
 
 
-def states(root: Path, ratings: dict, not_there: Iterable[str]) -> dict[str, str]:
+def _scored(e: dict) -> bool:
+    return any(e.get(k) is not None for k in ("enjoyment", "interest", "utility"))
+
+
+def _reviewed(r: dict, e: dict) -> bool:
+    return _graded(r) or _scored(e)
+
+
+def void(root: Path, vid: str, r: dict, e: dict) -> None:
+    """Finished but not reviewed: a Remove said earlier is gone, so a later score doesn't bring it back."""
+    if r.get("watched") and not _reviewed(r, e) and load(root).get(vid, {}).get("state") == "confirmed":
+        decide(root, [vid], None)
+
+
+def states(root: Path, ratings: dict, not_there: Iterable[str], evals: dict) -> dict[str, str]:
     """Where each video stands. `not_there`: never on YouTube's list (phone saves), or already gone from it."""
     decided, away = load(root), set(not_there)
     out = {v: "removed" for v, e in decided.items() if e["state"] == "removed"}
     for v, r in ratings.items():
-        if (r.get("watched") or r.get("dropped")) and v not in away and v not in out:
+        # "Not for me" is an answer already; finished is not one until there is a grade or a score.
+        asks = r.get("dropped") or (r.get("watched") and _reviewed(r, evals.get(v) or {}))
+        if asks and v not in away and v not in out:
             out[v] = decided[v]["state"] if v in decided else "confirmed" if _graded(r) else "staged"
     return out
 
