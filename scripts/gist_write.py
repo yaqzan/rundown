@@ -402,7 +402,7 @@ def make(video_id: str, row: dict, judge: str) -> dict:
     elif int(row["words"] or 0) >= LONG_FROM and not short:
         text = write_long(video_id, row, source, says)
     else:
-        words = target_words(int(row["words"] or 0))
+        words = target_words(int(row["words"] or 0) if int(row["words"] or 0) < LONG_FROM else 3000)   # there: the short one beside a long one
         text = check(plain_stars(ask(brief(words), source, _object(text=TEXT), WRITER)["text"]), source, says, STRICT)
         if len(text.split()) < words * 0.4 or "```" in text or re.search(r"^(#|- |\d+\. )", text, re.M):
             raise ValueError(f"not a summary: {len(text.split())} words, {text[:80]!r}")
