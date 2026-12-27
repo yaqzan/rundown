@@ -178,7 +178,8 @@ Per video, all through `claude -p` with no settings, no MCP and an empty folder:
   identify three causes". On 20 videos a strict reader found 55 wrong claims in the old texts, none in the new. The page keeps its grades, scores and
   parts (only their wording is brought along); the line under the title is changed only where it calls the presenter "he", and "One more thing" only
   where it is about a side detail. A page is done once its old one is in `wl/summaries-before-retell/`; copy that back to undo it. Under 60 words
-  a minute (music, driving) nobody tells it: those are left alone.
+  a minute and under 1,500 in all (music, driving) nobody tells it: those are left alone. `--light` leaves out the last check, about a fifth
+  cheaper (it made about one small fix a page).
 - **`HUMOR`** goes into the short brief: two tellings of one video pick different jokes, all of them the presenter's own. `corrected()` finds
   every fix's place in the text as given, and drops one that would say a sentence twice (a moved sentence did).
 - `funnel: 3` in the RATINGS json marks these. `--redo` replaces lower ones and keeps the old file in
