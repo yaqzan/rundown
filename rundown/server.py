@@ -11,6 +11,7 @@ Endpoints:
   GET /api/wl/list         - Watch Later board data      (own devices, or API key)
   POST /api/wl/rate        - set/clear rating/mode/stage/watched/dropped/user_score (own devices, or API key)
   GET /api/wl/gist         - per-video gist/summary text  (own devices, or API key)
+  GET /api/wl/long         - the long version beside it, where there is one  (own devices, or API key)
   GET /api/wl/video        - one video and its summary, for the browser extension (own devices, or API key)
   GET /api/wl/excerpt      - per-video transcript excerpt (own devices, or API key)
   POST /api/wl/leaving     - say which watched videos may leave YouTube's Watch Later (own devices, or API key)
@@ -727,6 +728,7 @@ def _wl_parse_gist_post(text: str) -> dict | None:
             "purpose": purpose,
             "confidence": raw.get("confidence"),
             "read_min": read_min,
+            "long": bool(raw.get("long")),   # its only summary is the long one, in chapters
             # Optional (increment 22): overturn/worth-the-time reasoning for
             # long videos, salvaged from the same deleted section. Absent on
             # nearly all of the 435 already-stripped gists for now - None,
@@ -927,7 +929,7 @@ def _wl_index() -> dict[str, dict]:
 def _wl_sig() -> tuple:
     paths = (
         _WL_ROOT / "index_enriched.csv", _WL_ROOT / "index.csv", _WL_ROOT / "tiers.csv",
-        _WL_RATINGS, _WL_EVALS, _WL_GIST_QUEUE, _WL_ROOT / "summaries", _WL_ROOT / "excerpts",
+        _WL_RATINGS, _WL_EVALS, _WL_GIST_QUEUE, _WL_ROOT / "summaries", _WL_ROOT / "long", _WL_ROOT / "excerpts",
         _WL_REC_ELO, _WL_REC_MATCHES, _WL_LEFT,
         _WL_ROOT / "leaving.json", _WL_ROOT / "cleared.json", _WL_ROOT / "tags.json", _WL_ROOT / "saved.json",
         _WL_ROOT / "pages", _WL_ROOT / "tag-list.json", _WL_ROOT / "tag-icons.json", _WL_ROOT / "watch-whole.json",
@@ -950,6 +952,8 @@ def _wl_build_payload() -> dict:
     with _wl_evals_lock:
         evals = _wl_load_evals()
     gist_ids = _wl_dir_ids(_WL_ROOT / "summaries", ".md")
+    long_min = {p.stem.split("-", 1)[1]: max(1, round(len(p.read_text(encoding="utf-8").split()) / 230))
+                for p in (_WL_ROOT / "long").glob("*-*.md")}   # minutes to read the long version, at read_min's pace
     excerpt_ids = _wl_dir_ids(_WL_ROOT / "excerpts", ".txt")
     gist_posts = _wl_load_gist_posts()
     try:  # watch-the-whole-thing, for summaries written before the verdict said so: {video id: why}
@@ -1134,6 +1138,7 @@ def _wl_build_payload() -> dict:
             "dropped": rating_entry.get("dropped") is True,
             "user_score": user_score,
             "has_gist": has_gist,
+            "long_min": long_min.get(vid),
             "has_excerpt": vid in excerpt_ids,
             # gist evaluation (evals.json) - always a full {5 keys} object, null
             # sub-fields when unset, so the client never has to null-check v.eval
@@ -1816,6 +1821,11 @@ def _wl_text_file(vid: str, dir_path: Path, suffix: str):
 @app.get("/api/wl/gist")
 def wl_gist(id: str):
     return _wl_text_file(id, _WL_ROOT / "summaries", ".md")
+
+
+@app.get("/api/wl/long")
+def wl_long(id: str):
+    return _wl_text_file(id, _WL_ROOT / "long", ".md")
 
 
 @app.get("/api/wl/video")

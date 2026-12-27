@@ -37,6 +37,8 @@ stage is resumable and rerunnable.
 | tag-list.json | the owner's approved list (2026-12-24), by hand | shelf -> tag -> what it covers: the only tags there are, and the order of the Topics tab |
 | tag-icons.json | by hand | tag -> `{icon, svg}`: what goes inside a 24x24 svg (Lucide, ISC), one per tag, for the watch page. A tag added to the list wants one here |
 | tags.json | gist_write / by hand | video id -> its tags, main one first; `[]` = none fits. An entry is never written over |
+| long/NNNN-<id>.md | gist_write --long | the long version beside a short summary: only text, a `## ` line over each chapter |
+| chapters.json | gist_write | video id -> `[[second, title]]`, the video's own chapters, asked of YouTube once; `[]` = none |
 | lists.json | gist_write / by hand | video id -> its items, for a video whose summary is numbered; `[]` = prose. An entry is never written over |
 | cleared.json | board | the owner's answer for a tag of old videos |
 | pages/<name>.json | topic_page | topic pages; `pages/reading/` keeps what each transcript gave |
@@ -127,7 +129,9 @@ Per video, all through `claude -p` with no settings, no MCP and an empty folder:
 | Is it a list, and does the title say so? | Sonnet | `IS_LIST` in the script; the answer is kept in `lists.json` |
 | Write the summary | Sonnet 5.6 | `summary.md` + `manner.md` (`wl/manner.md` where there is one), `{words}` from the transcript's length |
 | ... of a list video, numbered | Sonnet 5.6 | `numbered.md` |
+| ... of a long video (10,000 words spoken up), in chapters | Sonnet 5.6 | the same brief with `long.md` in it |
 | Check it against the transcript, fix misheard names | Sonnet | `STRICT` in the script for prose, `CHECK` for lists and subtitles; code swaps the quotes |
+| A long one: lines that don't sound right, then the facts again | Opus, high effort | `ear.md` without the transcript, then `LAST` (`STRICT` and lost jokes or references) |
 | Worth watching, scores, does the title deliver | Opus | `verdict.md` + taste.md + channels.md + cover and three frames |
 | Parts worth seeing (skipped when `unnecessary`; none is a fine answer) | Opus | `parts.md` + `watch_why`, cover and frames |
 | One paragraph from beyond the video | Opus 4.6, web search | `take.md`, sources listed, may be empty. Where the model refuses (videos about viruses) the summary goes out without it |
@@ -142,6 +146,17 @@ Per video, all through `claude -p` with no settings, no MCP and an empty folder:
   the prompt; an invented story in their place lost 0 to 4, so that is only what the repo ships. What the owner minds: a first paragraph
   that says what the story will teach, and an ending on a long sentence.
 - **`STRICT` counts a small invented detail, feeling or closing moral as a mistake.** Of 24 known mistakes it caught 22, `CHECK` 2.
+- **A long video gets a long summary** (owner, 2026-12-27; `wl/prose/para/longer*.py`). From `LONG_FROM` words **spoken** ("I don't think
+  we should measure by the length of the video"), lists excepted. A new one gets only that; one that had a short summary keeps it and gets the
+  long one beside it (`--long N` or ids, dry run without `--apply`; `tests/test_long.py`).
+  - Length: 1,750 words + 128 per 1,000 spoken, the line through the two the owner liked (3,100 at 10,541; 8,600 at 53,555).
+  - **One brief, not two** (`brief()`): `{limit}` and `{long}` in `summary.md` are all that differs. What code can count or keep (length, list or
+    not) code decides; what has to be read (interview, funny or not) the writer does. Don't fold `numbered.md` in: its answer has another shape.
+  - `long.md` asks for scenes and jokes played out, not for more points: the owner found a longer text of facts had lost "the humor".
+  - Over `STRETCH` words it is written in pieces, cut near a chapter: asked for 7,900 words at once, a model stopped at 5,500.
+  - Chapters are the video's own where it has them ("based on the actual chapters"). YouTube is asked signed out; after a refusal, no more that run.
+  - `ear.md` exists because a true sentence that leads nowhere passes every fact check ("feels extremely awkward there").
+  - $0.60 a video, several dollars for the giants, about nine minutes for one of 77,000 words.
 - **A list video gets a numbered summary** (`numbered: 1`; owner, 2026-12-26: "13 Things I Wish I Knew" "should be numbered", but "be
   selective"). Both have to hold: the video goes through separate items, and its title says so by a count or a set
   ("every", "best", "mistakes"). About 130 videos are lists without a title that says so; they stay prose. In the file:
@@ -164,7 +179,7 @@ Per video, all through `claude -p` with no settings, no MCP and an empty folder:
   slip. Tested and no better: a second reader, more effort, Opus for every step (`wl/prose/voice1/`). It sets
   `DISABLE_PROMPT_CACHING`: `claude -p` otherwise pays double for prompts sent once.
 - `funnel: 3` in the RATINGS json marks these. `--redo` replaces lower ones and keeps the old file in
-  `wl/summaries-before-funnel3/` (July's are in `wl/summaries-old/`). Nothing else overwrites a summary.
+  `wl/summaries-before-funnel3/` (July's are in `wl/summaries-old/`). Nothing else overwrites a summary. `long: 1`: its only summary is a long one.
 - Older transcripts have no times: they are worked out from each word's place (213 videos with known times: 7 s off in
   the middle case, 14 s for 90% of lines, 42 s in the worst tenth), and parts start 5 s early.
 - **Grades are relative**: `--grades` ranks all `reader_score`s and sets the letters (S 7%, A 25, B 40, C 20, D 8);

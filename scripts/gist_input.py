@@ -43,7 +43,8 @@ def index() -> Path:
     return enriched if enriched.exists() else ROOT / "index.csv"
 
 
-def main(video_id: str) -> int:
+def build(video_id: str) -> Path | None:
+    """Writes the bundle; None where there is no transcript."""
     idx = {r["video_id"]: r for r in csv.DictReader(index().open(newline="", encoding="utf-8-sig"))}
     tiers = {r["video_id"]: r for r in csv.DictReader(
         (ROOT / "tiers.csv").open(newline="", encoding="utf-8-sig"))}
@@ -51,8 +52,7 @@ def main(video_id: str) -> int:
 
     r = idx.get(video_id)
     if not r or r.get("status") != "ok" or not r.get("transcript_file"):
-        print(f"ERROR: no transcript for {video_id}")
-        return 2
+        return None
     t = tiers.get(video_id, {})
     u = ratings.get(video_id, {})
     dur = float(r["duration_s"]) if r.get("duration_s") else 0
@@ -85,8 +85,13 @@ def main(video_id: str) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     out = out_dir / f"input-{rank:04d}-{video_id}.txt"
     out.write_text(header + "\n" + body, encoding="utf-8")
-    print(str(out))
-    return 0
+    return out
+
+
+def main(video_id: str) -> int:
+    out = build(video_id)
+    print(out or f"ERROR: no transcript for {video_id}")
+    return 0 if out else 2
 
 
 if __name__ == "__main__":

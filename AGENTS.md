@@ -80,7 +80,7 @@ watch-later.md "Data location".
 - `rundown/prompt.py` + `rundown/prompts/triage.md` — clipboard/triage payloads;
   triage.md mirrors the owner's Claude-project instructions (keep in sync); it is
   gitignored, the public repo ships `triage.example.md` and prompt.py falls back to it.
-- `rundown/prompts/gist.md` — the Phase-4 gist prompt contract (RATINGS json); the funnel in `gist_write.py` uses `summary.md` + `manner.md` (the owner's own is `wl/manner.md`), `numbered.md` (list videos), `verdict.md`, `parts.md`, `take.md`, `headline.md`, `subtitle.md`.
+- `rundown/prompts/gist.md` — the Phase-4 gist prompt contract (RATINGS json); the funnel in `gist_write.py` uses `summary.md` + `manner.md` (the owner's own is `wl/manner.md`), `numbered.md` (list videos), `long.md` + `ear.md` (long ones), `verdict.md`, `parts.md`, `take.md`, `headline.md`, `subtitle.md`.
 - `rundown/server.py` — FastAPI: extraction API + the whole /wl board API.
 - `rundown/public.py` — the public address: one read-only page per video, rendered here.
 - `rundown/static/wl.html` — the board (single file, vanilla JS).
