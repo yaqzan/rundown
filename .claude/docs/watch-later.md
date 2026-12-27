@@ -179,7 +179,7 @@ Per video, all through `claude -p` with no settings, no MCP and an empty folder:
   parts (only their wording is brought along); the line under the title is changed only where it calls the presenter "he", and "One more thing" only
   where it is about a side detail. A page is done once its old one is in `wl/summaries-before-retell/`; copy that back to undo it. Under 60 words
   a minute (music, driving) nobody tells it: those are left alone.
-- **`HUMOR`** goes into the short brief ("three totally different jokes" is fine: each telling picks from the presenter's own). `corrected()` finds
+- **`HUMOR`** goes into the short brief: two tellings of one video pick different jokes, all of them the presenter's own. `corrected()` finds
   every fix's place in the text as given, and drops one that would say a sentence twice (a moved sentence did).
 - `funnel: 3` in the RATINGS json marks these. `--redo` replaces lower ones and keeps the old file in
   `wl/summaries-before-funnel3/` (July's are in `wl/summaries-old/`). Nothing else overwrites a summary. `long: 1`: its only summary is a long one.
