@@ -12,7 +12,7 @@ system (Claude-gisted, Elo-ranked) on the /wl board.
 AI steps run through `claude -p` or Claude Code subagents (global no-API-key rule).
 
 **Public repo, plug and play.** Owner data never enters git: `wl/` (corpus,
-ratings, gists, taste.md, channels.md), `.env`, `.secrets/`,
+ratings, gists, taste.md, channels.md, manner.md), `.env`, `.secrets/`,
 `ops/cloudflared-config.yml`. Reads fall back to the fictional sample in
 `examples/wl/`; writes need a real `wl/` (`rundown init`). Contract detail in
 watch-later.md "Data location".
@@ -80,7 +80,7 @@ watch-later.md "Data location".
 - `rundown/prompt.py` + `rundown/prompts/triage.md` — clipboard/triage payloads;
   triage.md mirrors the owner's Claude-project instructions (keep in sync); it is
   gitignored, the public repo ships `triage.example.md` and prompt.py falls back to it.
-- `rundown/prompts/gist.md` — the Phase-4 gist prompt contract (RATINGS json); the funnel in `gist_write.py` uses `summary.md`, `numbered.md` (list videos), `verdict.md`, `parts.md`, `take.md`, `headline.md`, `subtitle.md`.
+- `rundown/prompts/gist.md` — the Phase-4 gist prompt contract (RATINGS json); the funnel in `gist_write.py` uses `summary.md` + `manner.md` (the owner's own is `wl/manner.md`), `numbered.md` (list videos), `verdict.md`, `parts.md`, `take.md`, `headline.md`, `subtitle.md`.
 - `rundown/server.py` — FastAPI: extraction API + the whole /wl board API.
 - `rundown/public.py` — the public address: one read-only page per video, rendered here.
 - `rundown/static/wl.html` — the board (single file, vanilla JS).

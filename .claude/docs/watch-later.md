@@ -43,7 +43,7 @@ stage is resumable and rerunnable.
 | rec-matches.jsonl + rec-elo.json | Compare mode | Worth-Elo pairwise history + fitted scores |
 | anchors.md | analyze_ratings | user's own ratings as few-shot anchors for agents |
 
-Also in wl/: `taste.md` (the rubric — grade=appeal, mode, datedness,
+Also in wl/: `manner.md` (how summaries should sound), `taste.md` (the rubric — grade=appeal, mode, datedness,
 visual-necessity, already-known discount, fickle-human rule),
 `channels.md` (per-channel priors incl. `assess=prior-only` = skip gist).
 
@@ -125,18 +125,23 @@ Per video, all through `claude -p` with no settings, no MCP and an empty folder:
 | Step | Model | Prompt (`rundown/prompts/`) |
 |---|---|---|
 | Is it a list, and does the title say so? | Sonnet | `IS_LIST` in the script; the answer is kept in `lists.json` |
-| Write the summary | Opus 4.6 | `summary.md`, `{words}` from the transcript's length |
+| Write the summary | Sonnet 5.6 | `summary.md` + `manner.md` (`wl/manner.md` where there is one), `{words}` from the transcript's length |
 | ... of a list video, numbered | Sonnet 5.6 | `numbered.md` |
-| Check it against the transcript, fix misheard names | Sonnet | `CHECK` in the script; code swaps the quotes |
+| Check it against the transcript, fix misheard names | Sonnet | `STRICT` in the script for prose, `CHECK` for lists and subtitles; code swaps the quotes |
 | Worth watching, scores, does the title deliver | Opus | `verdict.md` + taste.md + channels.md + cover and three frames |
 | Parts worth seeing (skipped when `unnecessary`; none is a fine answer) | Opus | `parts.md` + `watch_why`, cover and frames |
-| One paragraph from beyond the video | Opus 4.6, web search | `take.md`, sources listed, may be empty |
+| One paragraph from beyond the video | Opus 4.6, web search | `take.md`, sources listed, may be empty. Where the model refuses (videos about viruses) the summary goes out without it |
 | The line under the title (`expect`) | Opus | `subtitle.md`, ten videos per call so no two are alike |
 | A headline over that paragraph | Opus, then Sonnet checks it (about 1 in 50 overreached) | `headline.md`, twenty per call; `--heads` writes any that are missing |
 
 - **The briefs and models were chosen by the owner in 14 blind rounds** (log: `wl/prose/style.md`, texts in `wl/prose/r*`).
   Keep them short and don't add a rule per complaint: at over 6,000 words of rules the owner called the result "so poorly
   written". AI judges are no guide to their taste: they preferred that version 35 to 5.
+- **Sonnet writes, in the manner of Opus 4.6** (owner's blind picks, 2026-12-27; `wl/prose/para/`). `wl/manner.md` holds pieces of two
+  summaries the owner called perfect: one opening, two middle paragraphs, two endings. It tied with both given whole (2 to 2) at under half
+  the prompt; an invented story in their place lost 0 to 4, so that is only what the repo ships. What the owner minds: a first paragraph
+  that says what the story will teach, and an ending on a long sentence.
+- **`STRICT` counts a small invented detail, feeling or closing moral as a mistake.** Of 24 known mistakes it caught 22, `CHECK` 2.
 - **A list video gets a numbered summary** (`numbered: 1`; owner, 2026-12-26: "13 Things I Wish I Knew" "should be numbered", but "be
   selective"). Both have to hold: the video goes through separate items, and its title says so by a count or a set
   ("every", "best", "mistakes"). About 130 videos are lists without a title that says so; they stay prose. In the file:

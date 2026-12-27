@@ -70,6 +70,9 @@ Invoke-RestMethod http://127.0.0.1:7778/api/wl/run -Method Post -ContentType app
 Claude reads them for every grade, so they decide how good the grades are. `taste.md` says what they value and what
 makes a video skippable. `channels.md` holds a lean for channels they save a lot.
 
+To change how the summaries sound, copy `rundown/prompts/manner.md` to `wl/manner.md` and replace its story with pieces of
+summaries they liked. An opening, a middle paragraph and an ending are enough.
+
 ## 4. Optional: import a Watch Later list
 
 YouTube's official API doesn't give out Watch Later, so the list is copied from the page.
