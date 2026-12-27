@@ -149,7 +149,9 @@ Per video, all through `claude -p` with no settings, no MCP and an empty folder:
 - **A long video gets a long summary** (owner, 2026-12-27; `wl/prose/para/longer*.py`). From `LONG_FROM` words **spoken** ("I don't think
   we should measure by the length of the video"), lists excepted. A new one gets only that; one that had a short summary keeps it and gets the
   long one beside it (`--long N` or ids, dry run without `--apply`; `tests/test_long.py`).
-  - Length: 1,750 words + 128 per 1,000 spoken, the line through the two the owner liked (3,100 at 10,541; 8,600 at 53,555).
+  - Length: **15% of what is said, from about 4,000 words spoken up** (`SHARE`; below that about 570 words, or less for short talk). One line
+    with no step at `LONG_FROM`, which only decides on chapters. The owner turned down a steeper curve through the texts they liked:
+    "overfitting for the garfield video". That one keeps its 30%, and the others written before the rule keep theirs.
   - **One brief, not two** (`brief()`): `{limit}` and `{long}` in `summary.md` are all that differs. What code can count or keep (length, list or
     not) code decides; what has to be read (interview, funny or not) the writer does. Don't fold `numbered.md` in: its answer has another shape.
   - `long.md` asks for scenes and jokes played out, not for more points: the owner found a longer text of facts had lost "the humor".

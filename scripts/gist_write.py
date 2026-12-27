@@ -61,7 +61,8 @@ TAKER = "claude-opus-4-6"       # the paragraph from beyond the video
 JUDGE, CHECKER = "opus", "sonnet"
 CALLS = threading.Semaphore(12)
 BATCH = 10
-LONG_FROM = 10_000              # words spoken from which a video gets the long summary (owner, 2026-12-27)
+SHARE = 0.15                    # how much of what is said a summary keeps, from about 4,000 words spoken (owner, 2026-12-27)
+LONG_FROM = 10_000              # words spoken from which it is written in chapters, with long.md
 STRETCH = 20_000                # about as many as one call tells well; a longer video is written in stretches
 LINES = 25                      # a list longer than this gets one line per item; the pages change their layout there too
 SAVED_PER_RUN, MAX_TRIES = 30, 3
@@ -134,7 +135,7 @@ def manner() -> str:
 def brief(words: int, long: str = "") -> str:
     """The one brief for prose summaries. A long video's has long.md in it, and a floor in place of the ceiling."""
     return f"{_prompt('summary.md')}\n\n{manner()}".replace("{long}", f"\n\n{long}\n\n" if long else "") \
-        .replace("{limit}", f"no fewer than {round(words * 0.9)}" if long else "never more than 600").replace("{words}", str(words))
+        .replace("{limit}", f"no fewer than {round(words * 0.9)}" if long else f"never more than {max(600, int(round(words * 1.28, -1)))}").replace("{words}", str(words))
 
 
 def _json(path: Path) -> dict:
@@ -202,9 +203,9 @@ def pictures(video_id: str) -> list[bytes]:
 
 
 def target_words(spoken: int) -> int:
-    """The ones the owner loved ran 510 to 545 words whatever the video's length; short talk gets less.
-    The writer runs about a fifth over what it is asked for, so this asks for less."""
-    return max(150, min(470, round(spoken * 0.34 / 10) * 10))
+    """What to ask for: the writer runs about a tenth over it. Up to 4,000 words spoken the ones the owner loved ran 510 to
+    545 words, and short talk gets less; from there a summary is SHARE of what is said."""
+    return max(150, min(470, round(spoken * 0.34 / 10) * 10), round(spoken * SHARE / 1.1 / 10) * 10)
 
 
 def with_times(source: str, row: dict) -> str:
@@ -348,11 +349,11 @@ HEADING = re.compile(r"^## (\S.*)$", re.M)
 
 
 def write_long(video_id: str, row: dict, source: str, says: list) -> str:
-    """The summary of a long video, in chapters. 1,750 words and 128 more for every 1,000 spoken: the line through the two
-    lengths the owner liked (2026-12-27). The writer runs a little over what it is asked for."""
+    """The summary of a long video, in chapters."""
     pieces, about = stretches(source, row, chapters(video_id)), source.split("\n\n", 1)[0]
     spoken = [len(p.split()) for p in pieces]
-    words, n = round((1750 + 0.128 * sum(spoken)) / 1.2, -2), len(pieces)
+    n = len(pieces)
+    words = round(sum(spoken) * SHARE, -1)
     told, done = "", []
     for k, piece in enumerate(pieces, 1):
         share = round(words * spoken[k - 1] / sum(spoken), -1)
