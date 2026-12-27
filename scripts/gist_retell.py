@@ -64,7 +64,7 @@ def tell(row: dict, source: str, whys: list[str], says: list) -> tuple[str, list
     text = G.check(text, "(not given: do not judge the facts)", says, G._prompt("ear.md"), G.JUDGE, "high")
     if not LIGHT:
         text = G.check(text, source, says, G.LAST, G.JUDGE, "high")
-    if len(text.split()) < words * 0.5 or "```" in text or re.search(r"^(#|- |\d+\. |\*\*)", text, re.M):
+    if len(text.split()) < words * 0.5 or G.EXCUSE.search(text) or "```" in text or re.search(r"^(#|- |\d+\. |\*\*)", text, re.M):
         raise ValueError(f"not a summary: {len(text.split())} words, {text[:80]!r}")
     return text, told
 
