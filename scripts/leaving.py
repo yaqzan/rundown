@@ -17,7 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from rundown import leaving, saved  # noqa: E402
+from rundown import leaving, ranks, saved  # noqa: E402
 
 ROOT = Path("wl")
 
@@ -25,6 +25,9 @@ ROOT = Path("wl")
 def main(argv: list[str]) -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     ratings = json.loads((ROOT / "ratings.json").read_text(encoding="utf-8"))
+    with (ROOT / "index.csv").open(newline="", encoding="utf-8-sig") as f:
+        titles = {r["video_id"]: r["title"] for r in csv.DictReader(f)}
+    ratings = ranks.graded(ratings, ranks.standings(ranks.load(ROOT), ranks.eligible(ratings, titles)))
     left = json.loads((ROOT / "left.json").read_text(encoding="utf-8")) if (ROOT / "left.json").exists() else {}
     now = leaving.states(ROOT, ratings, [*saved.off_list(saved.load(ROOT)), *left], leaving.load(ROOT, "evals.json"))
     confirmed = [v for v, s in now.items() if s == "confirmed"]
@@ -41,8 +44,6 @@ def main(argv: list[str]) -> int:
         print(__doc__)
         return 2
     else:
-        with (ROOT / "index.csv").open(newline="", encoding="utf-8-sig") as f:
-            titles = {r["video_id"]: r["title"] for r in csv.DictReader(f)}
         print(dict(Counter(now.values())))
         for v in confirmed:
             print(f"  {v}  {titles.get(v, '')[:70]}")

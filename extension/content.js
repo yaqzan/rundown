@@ -59,7 +59,8 @@
     .row button[aria-pressed=true] { background: var(--fill); color: var(--onfill); }
     .end { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; gap: 14px; color: var(--link); }
     .finish { height: 40px; padding: 0 24px; border-radius: 20px; background: var(--fill); color: var(--onfill); font-weight: 500; }
-    .finish:disabled { background: none; color: var(--grey); cursor: default; }`);
+    .finish:disabled { background: none; color: var(--grey); cursor: default; }
+    .rank { margin-right: auto; font-weight: 500; }`);
   const box = el('div', { className: 'in' });
   panel.root.append(el('div', { className: 'card' }, box));
 
@@ -163,10 +164,9 @@
   }
 
   // -- your review: the board's form (wl.html) without the note -------------------------
-  // Taps stay on the page and go up together, at Finish or when the video or the tab is left. Only what was
-  // touched goes: a score dragged to 3.5 on the board has no button here and must survive.
-  const MIDPOINT = { S: 88, A: 70, B: 50, C: 32, D: 15 }; // wl.html GRADE_MIDPOINT
-  const drafts = new Map(); // video -> { title, rate, review, why }: not saved yet, and why not if it was tried
+  // No grade or score here: a finished video is ranked against the others, on the board. Taps stay on the page and
+  // go up together, at Finish or when the video or the tab is left. Only what was touched goes.
+  const drafts = new Map(); // video -> { title, review, why }: not saved yet, and why not if it was tried
   let saves = Promise.resolve(), repaint = () => {};
   // One after the other, each taking the draft when its turn comes, so an older answer can't land last.
   function send(id) {
@@ -177,7 +177,7 @@
       const said = await ask('save', id, d);
       if (!said.ok) {
         const now = drafts.get(id) || {}; // tapped meanwhile: newer
-        drafts.set(id, { title: d.title, why: said.message || 'Rundown said no.', rate: { ...d.rate, ...now.rate }, review: { ...d.review, ...now.review } });
+        drafts.set(id, { title: d.title, why: said.message || 'Rundown said no.', review: { ...d.review, ...now.review } });
       }
       repaint();
       if (!run) rest();
@@ -188,14 +188,12 @@
 
   function form(v) {
     const unsaved = drafts.get(v.id); // it failed to save before, and the summary was opened again
-    if (unsaved) { Object.assign(v, unsaved.rate); Object.assign(v.eval, unsaved.review); v.watched = v.watched || !!unsaved.review.watched; }
+    if (unsaved) { Object.assign(v.eval, unsaved.review); v.watched = v.watched || !!unsaved.review.watched; }
     let via = v.eval.consumed_via || (v.watched ? null : 'gisted'), finishing = false;
     const has = k => via === k || via === 'both';
-    const scored = () => ['enjoyment', 'interest', 'utility'].some(f => v.eval[f] != null);
     // How it was finished goes with everything: a review without it lands in the board's Backfill.
-    function hold(review, rate) {
-      const d = drafts.get(v.id) || { title: v.title, rate: {}, review: {} }, sent = { ...(via && (!rate || rate.rating) && { consumed_via: via }), ...review };
-      Object.assign(d.rate, rate); Object.assign(v, rate);
+    function hold(review) {
+      const d = drafts.get(v.id) || { title: v.title, review: {} }, sent = { ...(via && { consumed_via: via }), ...review };
       Object.assign(d.review, sent); Object.assign(v.eval, sent);
       drafts.set(v.id, d);
     }
@@ -212,7 +210,7 @@
       }));
     }
     const pick = (label, field, options) => row(label, options, x => v.eval[field] === x, (x, was) => hold({ [field]: was ? null : x }));
-    const five = [1, 2, 3, 4, 5].map(n => [n, String(n)]);
+    const rank = el('a', { className: 'rank', href: v.board + '/wl#rank=' + v.id, target: '_blank', textContent: 'Rank it' });
     const says = el('span', { role: 'status' }), done = el('button', { type: 'button', className: 'finish', onclick: finish });
     async function finish() {
       hold(v.watched ? {} : { watched: true }); // once: the server counts each one as another finish
@@ -227,15 +225,12 @@
       const finished = v.watched && (finishing || !drafts.has(v.id));
       done.disabled = finished;
       done.textContent = finished ? '✓ Finished' : 'Finish';
+      rank.hidden = !finished || v.overall != null; // already has its place
       const { why } = drafts.get(v.id) || {};
       says.textContent = why && !finishing ? 'Not saved: ' + why : '';
     }
     repaint = paint;
     const all = el('section', { className: 'form', ariaLabel: 'Your review' },
-      // A guess from before reading is not your grade: it shows as nothing pressed, and the server keeps it.
-      row('Grade', Object.keys(MIDPOINT).map(g => [g, g]), g => v.rating === g && (v.stage === 'post' || scored()),
-        (g, was) => hold({}, { rating: was ? null : g, user_score: was ? null : MIDPOINT[g], stage: 'post' })),
-      pick('Enjoy', 'enjoyment', five), pick('Learn', 'interest', five), pick('Use', 'utility', five),
       pick('Summary', 'watch_need', [['gist-was-enough', 'Enough'], ['watch-added', 'Video adds'], ['watch-essential', 'Must watch']]),
       row('How', [['gisted', 'Read it'], ['watched', 'Watched it']], has, k => {
         const read = has('gisted') !== (k === 'gisted'), seen = has('watched') !== (k === 'watched');
@@ -243,7 +238,7 @@
         // By itself it is no review yet: it goes with the first answer or Finish.
         if (v.watched || drafts.has(v.id) || Object.values(v.eval).some(x => x != null)) hold({ consumed_via: via });
       }),
-      el('div', { className: 'end' }, says, done));
+      el('div', { className: 'end' }, rank, says, done));
     paint();
     return all;
   }
@@ -281,7 +276,7 @@
     const got = await ask('read', mine.id);
     if (run !== mine) return;
     if (!got.ok) { failed(got.message || "The summary couldn't be read."); return; }
-    summary(got.video, got.gist);
+    summary({ ...got.video, board: got.base }, got.gist);
     if (first) toPanel(); // it was there already; after a wait, the page stays where you are
   }
 

@@ -7,16 +7,16 @@ For Edge and Chrome. It works with the Rundown server on your own computer, so
 
 **A button on every video.** Press Rundown beside Subscribe. The video joins your list, Claude writes its summary, and
 it appears above the comments about a minute later. The times in it play that part of the video. Under it is a short
-review form: a grade, how much you enjoyed it, and whether the summary was enough. Each new summary uses your
-Claude subscription, the same as a pasted link.
+review form: whether the summary was enough, how you finished it, and Finish. Then "Rank it" opens your board, where you
+say where it goes among the ones before. Each new summary uses your Claude subscription, the same as a pasted link.
 
 **Your Watch Later, kept current.** While a YouTube page is open, it reads your Watch Later list about every half hour
 and sends the new ones to Rundown, which summarizes them. It opens no video, so nothing lands in your watch
 history.
 
-**Removing what you're done with.** Open your Watch Later on YouTube and the extension takes off what you've finished and graded,
-one every couple of seconds. Reload the page to see them gone. A video marked "Not for me", or scored without a grade, waits under Done on the
-board until you press Remove. A finished one with no grade or score stays on the list. "Don't remove" there keeps a finished one on it.
+**Removing what you're done with.** Open your Watch Later on YouTube and the extension takes off what you've finished and ranked,
+one every couple of seconds. Reload the page to see them gone. A video marked "Not for me" waits under Done on the
+board until you press Remove. A finished one you haven't ranked stays on the list. "Don't remove" there keeps a finished one on it.
 
 ## Install
 

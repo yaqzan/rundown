@@ -30,23 +30,20 @@ async function call(path, body) {
   }
 }
 
-// The grade first: if it fails nothing has been marked finished yet, and both can be sent again.
-async function save(id, { rate, review }) {
-  let said = { ok: true };
-  for (const [to, fields] of [['rate', rate], ['eval', review]]) {
-    if (said.ok && Object.keys(fields).length) said = await call('/api/wl/' + to, { video_id: id, ...fields });
-  }
-  return said;
+// With the video comes where the board is, for its "Rank it" link.
+async function read(id) {
+  const said = await call('/api/wl/video?id=' + id);
+  return { ...said, base };
 }
 
 const ASKS = {
   run: id => call('/api/wl/run', { url: id }),
   state: id => call('/api/wl/run?id=' + id),
-  read: id => call('/api/wl/video?id=' + id),
-  save,
+  read,
+  save: (id, { review }) => call('/api/wl/eval', { video_id: id, ...review }),
   syncDue: () => call('/api/wl/sync/due', {}), // sync.js: new adds on Watch Later
   syncSend: (id, body) => call('/api/wl/sync', body),
-  leavingNext: () => call('/api/wl/leaving/next'), // sync.js: finished and graded, or said Remove for
+  leavingNext: () => call('/api/wl/leaving/next'), // sync.js: finished and ranked, or said Remove for
   leavingDone: (id, body) => call('/api/wl/leaving/done', body),
 };
 

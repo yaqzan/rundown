@@ -24,10 +24,9 @@ Endpoints:
   POST /api/wl/queue       - add/remove a video from wl/gist-queue.json's pending queue
   GET/POST /api/wl/run     - a pasted link end to end: keep the transcript, write the summary; how it is going
   GET/POST /api/wl/sync, POST /api/wl/sync/due - new adds on Watch Later, read by the browser extension
-  GET /api/wl/rank-set          - a set of consumed videos to compare (increment 18b)
-  POST /api/wl/rank-set-result  - submit a ranking round (ties allowed), refits rec-elo
-  POST /api/wl/rank-set-undo    - drop one previously-submitted round, refits rec-elo
-                             (rec_elo/rec_sigma are also merged into every /api/wl/list video)
+  POST /api/wl/rank             - put a finished video on one axis of your ranking (rundown/ranks.py)
+  POST /api/wl/unrank           - take it off again, to be placed anew
+                             (its places are merged into every /api/wl/list video)
 
 Security model: bind 127.0.0.1. With RUNDOWN_API_KEY set, the endpoints that do work
 need it (bearer/X-API-Key, constant-time compare). Without one they answer only this
@@ -45,7 +44,6 @@ import os
 import re
 import threading
 import time
-import uuid
 from collections import defaultdict, deque
 from datetime import datetime
 from pathlib import Path
@@ -56,7 +54,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Red
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import config, data, leaving, public, recelo, saved, search, shown, summarize, wlsync
+from . import config, data, leaving, public, ranks, saved, search, shown, summarize, wlsync
 from .extractors import ExtractionError, extract
 from .models import Segment, TranscriptResult
 from .gistparts import clean_parts
@@ -340,13 +338,6 @@ _WL_EVALS = _WL_ROOT / "evals.json"
 _WL_GIST_QUEUE = _WL_ROOT / "gist-queue.json"
 # Videos no longer on the list (scripts/mark_left.py): {id: {state: removed|gone}}
 _WL_LEFT = _WL_ROOT / "left.json"
-# rec-elo state (increment 18b) - unlike ratings/evals/gist-queue, Rundown OWNS
-# these outright (no other process writes them), so no re-read-under-lock-for-
-# concurrent-writer-tolerance is needed - just a lock against Rundown's own
-# concurrent requests (endpoints run in a threadpool, see the sync-def note
-# below).
-_WL_REC_MATCHES = _WL_ROOT / "rec-matches.jsonl"
-_WL_REC_ELO = _WL_ROOT / "rec-elo.json"
 _WL_VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
 _WL_RATING_LETTERS = {"S", "A", "B", "C", "D"}
 _WL_MODE_VALUES = {"watch", "gist"}
@@ -370,20 +361,6 @@ _wl_cache_lock = threading.Lock()
 _wl_cache: tuple | None = None  # (sig, payload) - sig is a tuple of (path, mtime_ns|None)
 _wl_gists_cache_lock = threading.Lock()
 _wl_gists_cache: tuple | None = None  # (summaries_dir_mtime_ns|None, {video_id: post_dict})
-# Guards BOTH rec-matches.jsonl (append) and rec-elo.json (refit + write) -
-# one lock because a submission's append-then-refit must not interleave with
-# another request's, and Rundown owns both files outright so a single lock
-# covering both is simpler than mirroring ratings/evals' two-lock split
-# (which exists there because those are TWO independent stores touched by
-# unrelated endpoints - rec-matches and rec-elo are only ever touched together).
-_wl_rec_lock = threading.Lock()
-
-# Mirrors rundown/static/wl.html's GRADE_MIDPOINT - the 0-100 band midpoint
-# used as a last-resort rec-elo prior seed when a consumed video has neither
-# a real eval nor a predicted_user trio (see _wl_rec_seed_elo).
-_WL_GRADE_MIDPOINT = {"S": 88, "A": 70, "B": 50, "C": 32, "D": 15}
-
-
 def _wl_parse_int(s: str | None) -> int | None:
     s = (s or "").strip()
     if not s:
@@ -485,73 +462,6 @@ def _wl_write_queue(data: dict) -> None:
     tmp = _WL_GIST_QUEUE.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(data, indent=1), encoding="utf-8")
     os.replace(tmp, _WL_GIST_QUEUE)
-
-
-# -- rec-elo state (increment 18b) -------------------------------------------
-# rec-matches.jsonl: append-only, one row per PAIRWISE comparison - a ranking
-# round of n videos (with ties) writes C(n,2) rows sharing one set_id, see
-# rundown/recelo.py's docstring for how they must be scored.
-# Reconstructing the weak ordering from these rows (recelo.tiers_from_pairs)
-# rather than storing a tier column keeps the pairwise rows the single source
-# of truth, so undoing/editing one round needs no separate cache to keep in
-# sync.
-
-def _wl_load_rec_matches() -> list[dict]:
-    if not _WL_REC_MATCHES.exists():
-        return []
-    rows = []
-    with _WL_REC_MATCHES.open("r", encoding="utf-8") as f:
-        for line in f:
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                rows.append(json.loads(line))
-            except json.JSONDecodeError:
-                continue  # a torn last line (e.g. crash mid-write) is skipped, not fatal
-    return rows
-
-
-def _wl_append_rec_matches(rows: list[dict]) -> None:
-    """Append-only - never rewrites existing lines, so no os.replace dance is
-    needed here (contrast _wl_rec_matches_delete_set, which DOES rewrite)."""
-    _WL_REC_MATCHES.parent.mkdir(parents=True, exist_ok=True)
-    with _WL_REC_MATCHES.open("a", encoding="utf-8") as f:
-        for row in rows:
-            f.write(json.dumps(row, sort_keys=True))
-            f.write("\n")
-
-
-def _wl_rec_matches_delete_set(set_id: str) -> int:
-    """Rewrites the whole file minus one set_id's rows (undo, increment 18b
-    item 3's 'Z' shortcut) - atomic temp-file + os.replace, same pattern as
-    every other store here, since this IS a full-file rewrite, unlike the
-    append-only path above."""
-    rows = _wl_load_rec_matches()
-    kept = [r for r in rows if r.get("set_id") != set_id]
-    removed = len(rows) - len(kept)
-    if removed:
-        tmp = _WL_REC_MATCHES.with_name(_WL_REC_MATCHES.name + ".tmp")
-        with tmp.open("w", encoding="utf-8") as f:
-            for row in kept:
-                f.write(json.dumps(row, sort_keys=True))
-                f.write("\n")
-        os.replace(tmp, _WL_REC_MATCHES)
-    return removed
-
-
-def _wl_load_rec_elo() -> dict:
-    try:
-        return json.loads(_WL_REC_ELO.read_text(encoding="utf-8"))
-    except (FileNotFoundError, json.JSONDecodeError):
-        return {}
-
-
-def _wl_write_rec_elo(data: dict) -> None:
-    _WL_REC_ELO.parent.mkdir(parents=True, exist_ok=True)
-    tmp = _WL_REC_ELO.with_name(_WL_REC_ELO.name + ".tmp")
-    tmp.write_text(json.dumps(data, indent=2, sort_keys=True), encoding="utf-8")
-    os.replace(tmp, _WL_REC_ELO)
 
 
 def _wl_set_or_clear(entry: dict, key: str, value) -> None:
@@ -780,147 +690,6 @@ def _wl_load_gist_posts() -> dict[str, dict]:
         return posts
 
 
-def _wl_effective_grade_row(grade, has_gist, post, rating):
-    """Mirrors wl.html's effectiveGrade/agentGrade: user rating wins, else
-    post-gist verdict, else pre-gist tiers.csv grade. Used as the discrete
-    S/A/B/C/D BAND for rec-elo's select_set fencing (recelo.BAND_ORDER)."""
-    if rating:
-        return rating
-    if has_gist and post and post.get("grade"):
-        return post["grade"]
-    return grade
-
-
-def _wl_rec_seed_elo(eval_obj, post, effective_grade):
-    """Prior seed for the rec-elo fit (recelo.PRIOR_SD centres on this): a
-    real eval average, else a calibrated predicted-trio average, else the
-    pre-grade band midpoint, else neutral - see rundown/recelo.py's docstring.
-    Also used as the fallback DISPLAY value (see
-    _wl_build_payload) for a consumed video no fit has processed yet -
-    exactly what fit_scores would give it anyway (a video with zero
-    comparisons lands exactly on its seed)."""
-    star_vals = [eval_obj.get(f) for f in _WL_EVAL_STAR_FIELDS if eval_obj.get(f) is not None]
-    if star_vals:
-        return recelo.seed_from_1to5(sum(star_vals) / len(star_vals))
-    predicted = (post or {}).get("predicted_user") or {}
-    pred_vals = [predicted.get(f) for f in _WL_EVAL_STAR_FIELDS if predicted.get(f) is not None]
-    if pred_vals:
-        return recelo.seed_from_1to5(sum(pred_vals) / len(pred_vals))
-    if effective_grade and effective_grade in _WL_GRADE_MIDPOINT:
-        return recelo.seed_from_0to100(_WL_GRADE_MIDPOINT[effective_grade])
-    return recelo.DEFAULT_SEED_ELO
-
-
-def _wl_refit_rec_elo(videos: list[dict]) -> dict:
-    """Rebuilds rec-elo.json from the FULL rec-matches.jsonl history plus the
-    current consumed universe's seeds - an order-independent refit, not an
-    incremental update (see rundown/recelo.py's module docstring for why).
-    Runs over every CURRENTLY consumed video (not just ones that have been
-    compared), so a video with zero comparisons still gets a real entry
-    (exactly its seed, per the model's own guarantee) the moment it enters
-    the pool - callers must hold _wl_rec_lock.
-    """
-    consumed = [v for v in videos if v.get("watched")]
-    video_ids = [v["id"] for v in consumed]
-    seeds = [
-        _wl_rec_seed_elo(v["eval"], v["post"], _wl_effective_grade_row(v["grade"], v["has_gist"], v["post"], v["rating"]))
-        for v in consumed
-    ]
-
-    rows = _wl_load_rec_matches()
-    by_set: dict[str, list] = {}
-    for row in rows:
-        by_set.setdefault(row.get("set_id"), []).append(
-            (row.get("winner_id"), row.get("loser_id"), bool(row.get("is_tie")))
-        )
-
-    all_sets, all_pairs = [], []
-    for set_rows in by_set.values():
-        tiers = recelo.tiers_from_pairs(set_rows)
-        sets, pairs = recelo.decompose_ranking(tiers)
-        all_sets.extend(sets)
-        all_pairs.extend(pairs)
-
-    fit = recelo.fit_scores(video_ids, seeds, pairs=all_pairs, sets=all_sets)
-    data = {vid: {"elo": fit.scores[vid], "sigma": fit.sigmas[vid]} for vid in video_ids}
-    _wl_write_rec_elo(data)
-    return data
-
-
-def _wl_rec_match_counts() -> dict[str, int]:
-    """How many recorded rounds each video has actually been ranked in -
-    "placed" vs "unplaced" (increment 19) needs this; rec-elo.json alone
-    doesn't carry it (every consumed video gets an entry there the moment
-    it's consumed, matched or not - see _wl_refit_rec_elo)."""
-    counts: dict[str, int] = {}
-    for row in _wl_load_rec_matches():
-        for key in ("winner_id", "loser_id"):
-            vid = row.get(key)
-            if vid:
-                counts[vid] = counts.get(vid, 0) + 1
-    return counts
-
-
-# Anchor priority for rank-set selection (increment 19 item 3). Pool
-# membership alone does NOT steer selection, and sigma cannot discriminate on
-# a thin corpus (a video with 0 rounds and one with 3 differ by ~1 Elo of posterior
-# width), so an explicit priority signal is required or the boundary-hunting
-# fill logic over-picks already-served videos). Three tiers, STRICTLY
-# ordered by priority value (recelo.PRIORITY_WEIGHT=250 per point, so even
-# the smallest gap here - 2.0 vs 1.0 vs 0.5 vs 0.0 - dwarfs any real sigma
-# difference, ~50-105 Elo):
-#   (a) zero recorded matches ("unplaced") - never looked at at all.
-#   (b) matches>0 but sigma still above the settle threshold ("unsettled").
-#   (c) a small 12% trickle of already-SETTLED videos, drawn from those
-#       sitting closest to their own band boundary - keeps a settled video
-#       from becoming permanently unfalsifiable.
-_WL_REC_SETTLE_THRESHOLD = 0.85 * recelo.PRIOR_SD * recelo.ELO_PER_LOGIT  # ~88.6 Elo
-_WL_REC_SPOT_CHECK_RATE = 0.12
-_WL_REC_PRIORITY_UNPLACED = 2.0
-_WL_REC_PRIORITY_UNSETTLED = 1.0
-_WL_REC_PRIORITY_SPOT_CHECK = 0.5
-
-
-def _wl_rec_priority(consumed: list[dict], match_counts: dict[str, int]) -> list[float]:
-    """Priority array parallel to `consumed`, per the three-tier scheme above."""
-    prio = [0.0] * len(consumed)
-    settled_idx = []
-    for i, v in enumerate(consumed):
-        mc = match_counts.get(v["id"], 0)
-        sigma = v.get("rec_sigma")
-        if mc == 0:
-            prio[i] = _WL_REC_PRIORITY_UNPLACED
-        elif sigma is None or sigma > _WL_REC_SETTLE_THRESHOLD:
-            prio[i] = _WL_REC_PRIORITY_UNSETTLED
-        else:
-            settled_idx.append(i)
-
-    if settled_idx:
-        def _abs_margin(i):
-            v = consumed[i]
-            band = _wl_effective_grade_row(v["grade"], v["has_gist"], v["post"], v["rating"])
-            margin = recelo.boundary_margin(v.get("rec_elo"), band)
-            return abs(margin) if margin is not None else float("inf")
-
-        settled_idx.sort(key=_abs_margin)
-        n_trickle = max(1, round(len(settled_idx) * _WL_REC_SPOT_CHECK_RATE))
-        for i in settled_idx[:n_trickle]:
-            prio[i] = _WL_REC_PRIORITY_SPOT_CHECK
-    return prio
-
-
-def _wl_is_unplaced_or_unsettled(v: dict, match_counts: dict[str, int]) -> bool:
-    """"Needs placement" (increment 19 item 4's "N to place" badge) - tiers
-    (a)+(b) of the priority scheme above, i.e. everything EXCEPT settled
-    videos and the settled spot-check trickle (the trickle is a light nudge,
-    not something the user should feel is "still owed" a placement)."""
-    mc = match_counts.get(v["id"], 0)
-    if mc == 0:
-        return True
-    sigma = v.get("rec_sigma")
-    return sigma is None or sigma > _WL_REC_SETTLE_THRESHOLD
-
-
 def _wl_index() -> dict[str, dict]:
     enriched = _WL_ROOT / "index_enriched.csv"
     return _wl_last_by_id(_wl_read_csv(enriched if enriched.exists() else _WL_ROOT / "index.csv"))
@@ -930,7 +699,7 @@ def _wl_sig() -> tuple:
     paths = (
         _WL_ROOT / "index_enriched.csv", _WL_ROOT / "index.csv", _WL_ROOT / "tiers.csv",
         _WL_RATINGS, _WL_EVALS, _WL_GIST_QUEUE, _WL_ROOT / "summaries", _WL_ROOT / "long", _WL_ROOT / "excerpts",
-        _WL_REC_ELO, _WL_REC_MATCHES, _WL_LEFT,
+        _WL_ROOT / "ranks.json", _WL_LEFT,
         _WL_ROOT / "leaving.json", _WL_ROOT / "cleared.json", _WL_ROOT / "tags.json", _WL_ROOT / "saved.json",
         _WL_ROOT / "pages", _WL_ROOT / "tag-list.json", _WL_ROOT / "tag-icons.json", _WL_ROOT / "watch-whole.json",
     )
@@ -965,8 +734,12 @@ def _wl_build_payload() -> dict:
         e.get("video_id") for e in queue_data.get("queue", [])
         if e.get("status") == "pending" and e.get("video_id")
     }
-    rec_elo_map = _wl_load_rec_elo()
-    rec_match_counts = _wl_rec_match_counts()
+    try:  # a ranked video's grade comes from its places, in place of anything said by hand
+        found = _wl_standings(ratings)
+    except (OSError, ValueError, TypeError, AttributeError) as e:  # a damaged ranks.json must not take the board down
+        print(f"ranking not available: {type(e).__name__}: {e}")
+        found = {}
+    ratings = ranks.graded(ratings, found)
     left = _wl_load_left()
     going, cleared, off_list = {}, {}, set(left)
     try:
@@ -1081,27 +854,6 @@ def _wl_build_payload() -> dict:
                 else None
             )
 
-        # rec-elo (increment 18b) - only meaningful for consumed videos (the
-        # Compare pool). rec_elo is always present once watched (falls back
-        # to the seed a fit would give it anyway if no fit has run since);
-        # rec_sigma stays null until an actual fit has processed this video,
-        # so the client can tell "just a guess" from "backed by comparisons".
-        rec_elo = rec_sigma = None
-        rec_matches = 0
-        if watched:
-            rec_entry = rec_elo_map.get(vid)
-            if rec_entry:
-                rec_elo = rec_entry.get("elo")
-                rec_sigma = rec_entry.get("sigma")
-            else:
-                eff_grade = _wl_effective_grade_row(grade, has_gist, post_for_vid, rating)
-                rec_elo = _wl_rec_seed_elo(eval_obj, post_for_vid, eff_grade)
-            # "Placed" count (increment 19 item 4) - how many rounds this
-            # video has actually been ranked in, regardless of whether a fit
-            # has run since (rec_elo_map itself never goes stale here since
-            # every match submission refits immediately).
-            rec_matches = rec_match_counts.get(vid, 0)
-
         videos.append({
             "rank": _wl_parse_int(row.get("wl_rank")) or 0,
             "id": vid,
@@ -1154,11 +906,9 @@ def _wl_build_payload() -> dict:
             # true only while a PENDING entry for this id exists in
             # wl/gist-queue.json (done/skipped entries don't count).
             "queued": is_queued,
-            # rec-elo (increment 18b) - null unless watched; see above.
-            "rec_elo": rec_elo,
-            "rec_sigma": rec_sigma,
-            # Placement count (increment 19) - 0 unless watched.
-            "rec_matches": rec_matches,
+            # its place on each axis of your ranking, {} until it has one; overall needs all three
+            "ranks": found.get(vid, {}).get("axes", {}),
+            "overall": found.get(vid, {}).get("overall"),
         })
 
     videos.sort(key=lambda v: v["rank"])
@@ -1198,11 +948,8 @@ class _WlRateBody(BaseModel):
 
 class _WlEvalBody(BaseModel):
     video_id: str
-    # float (increment 17 item D): the Consumed studio's drag-to-reorder
-    # writes fractional midpoints between neighbors' values; the star-button
-    # eval form UI itself only ever produces clean integers, so this is a
-    # widening (accepts everything the old int did, plus fractions from the
-    # one new write path) - see the 1.0-5.0 range check below.
+    # enjoyment/interest/utility: nothing writes them since ranking replaced
+    # hand scores (ranks.py); older entries stay readable, fractions included.
     enjoyment: float | None = None
     interest: float | None = None
     utility: float | None = None
@@ -1246,15 +993,17 @@ class _WlClearBody(BaseModel):
     ids: list[str] = []  # the videos it hides, or brings back
 
 
-class _WlRankSetResultBody(BaseModel):
-    # Best first; ids sharing a sublist are tied. The client sends the weak
-    # ordering as placed - the server expands it into C(n,2) pairwise rows
-    # (see wl_rank_set_result).
-    tiers: list[list[str]]
+class _WlRankBody(BaseModel):
+    video_id: str
+    axis: str
+    after: str | None = None
+    level: str | None = None
+    move: bool = False
 
 
-class _WlRankSetUndoBody(BaseModel):
-    set_id: str
+class _WlUnrankBody(BaseModel):
+    video_id: str
+    axis: str
 
 
 @app.get("/wl")
@@ -1513,9 +1262,14 @@ def wl_rate(body: _WlRateBody):
 def _wl_void_remove(vid: str) -> None:
     """After a mark or a score changed: see leaving.void."""
     with _wl_ratings_lock:
-        r = _wl_load_ratings().get(vid) or {}
+        ratings = _wl_load_ratings()
     with _wl_evals_lock:
         e = _wl_load_evals().get(vid) or {}
+    try:
+        r = ranks.graded(ratings, _wl_standings(ratings)).get(vid) or {}
+    except (OSError, ValueError, TypeError, AttributeError) as err:  # the save before this has gone through
+        print(f"ranking not available: {type(err).__name__}: {err}")
+        return   # reviewed or not is unknown; leaving.states asks again on every read anyway
     leaving.void(_WL_ROOT, vid, r, e)
 
 
@@ -1541,10 +1295,6 @@ def wl_eval(body: _WlEvalBody):
              "message": "at least one of enjoyment/interest/utility/watch_need/note/consumed_via must be present"},
             status_code=400,
         )
-    # 1.0-5.0 float (increment 17 item D loosened this from a strict 1-5 int
-    # set): the eval FORM's star buttons only ever write clean integers, but
-    # the Consumed studio's drag-to-reorder writes fractional midpoints
-    # between neighbors - same field, same store, wider range.
     for field in _WL_EVAL_STAR_FIELDS:
         if field in present:
             val = getattr(body, field)
@@ -1667,146 +1417,39 @@ def wl_queue(body: _WlQueueBody):
     return {"ok": True, "queued": pending_count}
 
 
-class _WlRecCandidate:
-    """Row shape recelo.select_set expects (.id/.band/.elo_score/.elo_sigma) -
-    see rundown/recelo.py."""
-    __slots__ = ("id", "band", "elo_score", "elo_sigma")
-
-    def __init__(self, vid, band, elo_score, elo_sigma):
-        self.id, self.band = vid, band
-        self.elo_score, self.elo_sigma = elo_score, elo_sigma
+def _wl_standings(ratings: dict) -> dict:
+    """Where each finished video stands in your ranking."""
+    return ranks.standings(ranks.load(_WL_ROOT), ranks.eligible(ratings, _wl_index()))
 
 
-@app.get("/api/wl/rank-set")
-def wl_rank_set(size: int = 6, anchor: str | None = None):
-    """A set of consumed videos to rank against each other (increment 18b).
-    Pool is consumed-only (watched:true) - the same universe rank-set-result
-    fits over. `insufficient` tells the client the pool couldn't fill a full
-    set (or is too small to compare at all, pool_size < 2), same graceful
-    degradation recelo.select_set already does internally.
-
-    Selection is priority-steered (increment 19 item 3), not sigma-only -
-    see _wl_rec_priority. `anchor` (item 5's "Place it" shortcut) forces a
-    specific just-saved video to anchor the FIRST set; ignored if it isn't
-    in the consumed pool (e.g. raced by an eval-clear) rather than erroring."""
-    if size < 2:
-        return JSONResponse({"ok": False, "error": "bad_size", "message": "size must be >= 2"}, status_code=400)
-
-    payload = _wl_payload()
-    consumed = [v for v in payload["videos"] if v.get("watched")]
-    pool_size = len(consumed)
-    if pool_size < 2:
-        return {"ok": True, "videos": [], "pool_size": pool_size, "insufficient": True}
-
-    match_counts = _wl_rec_match_counts()
-    priority = _wl_rec_priority(consumed, match_counts)
-    candidates = [
-        _WlRecCandidate(
-            v["id"],
-            _wl_effective_grade_row(v["grade"], v["has_gist"], v["post"], v["rating"]),
-            v["rec_elo"], v["rec_sigma"],
-        )
-        for v in consumed
-    ]
-    anchor_id = anchor if anchor and _WL_VIDEO_ID_RE.match(anchor) else None
-    chosen = recelo.select_set(candidates, size=size, boundary_bias=0.65, priority=priority, anchor_id=anchor_id)
-    consumed_by_id = {v["id"]: v for v in consumed}
-    videos_out = [consumed_by_id[c.id] for c in chosen]
-    return {"ok": True, "videos": videos_out, "pool_size": pool_size, "insufficient": pool_size < size}
+@app.post("/api/wl/rank")
+def wl_rank(body: _WlRankBody):
+    """Put a finished video on one axis: level with `level`, right under `after`, or (neither) at the top. Answers
+    with where every ranked video now stands."""
+    with _wl_ratings_lock:
+        ratings = _wl_load_ratings()
+    vid = body.video_id
+    if body.axis not in ranks.AXES:
+        return JSONResponse({"ok": False, "error": "bad_axis", "message": "no such axis"}, status_code=400)
+    if vid not in ranks.eligible(ratings, _wl_index()):
+        return JSONResponse({"ok": False, "error": "not_finished", "message": "only a finished video can be ranked"},
+                            status_code=404)
+    try:
+        ranks.place(_WL_ROOT, body.axis, vid, after=body.after, level=body.level, move=body.move)
+    except ValueError as e:
+        return JSONResponse({"ok": False, "error": "conflict", "message": str(e)}, status_code=409)
+    return {"ok": True, "standings": _wl_standings(ratings)}
 
 
-def _wl_rows_for_tiers(tiers: list[list[str]], set_id: str, created_at: str) -> list[dict]:
-    """Every pair in the set (C(n,2) rows), is_tie for same-tier pairs -
-    exactly the storage shape recelo.tiers_from_pairs reconstructs from (see
-    rundown/recelo.py's module docstring: never store/read this any other way)."""
-    rows = []
-    for i in range(len(tiers)):
-        for a in range(len(tiers[i])):
-            for b in range(a + 1, len(tiers[i])):
-                rows.append({"set_id": set_id, "winner_id": tiers[i][a], "loser_id": tiers[i][b],
-                             "is_tie": True, "created_at": created_at})
-        for j in range(i + 1, len(tiers)):
-            for w in tiers[i]:
-                for l in tiers[j]:
-                    rows.append({"set_id": set_id, "winner_id": w, "loser_id": l,
-                                 "is_tie": False, "created_at": created_at})
-    return rows
-
-
-@app.post("/api/wl/rank-set-result")
-def wl_rank_set_result(body: _WlRankSetResultBody):
-    """Submit a ranking round (ties allowed) over a rank-set's videos.
-    Stores every pair, then refits rec-elo from the FULL history (order-
-    independent - see rundown/recelo.py). Returns the updated elo/sigma for
-    every video in this round so the client can show movement immediately."""
-    tiers = [[vid for vid in tier if isinstance(vid, str) and _WL_VIDEO_ID_RE.match(vid)] for tier in body.tiers]
-    tiers = [t for t in tiers if t]
-    flat = [vid for tier in tiers for vid in tier]
-    if len(flat) < 2 or len(set(flat)) != len(flat):
-        return JSONResponse(
-            {"ok": False, "error": "bad_tiers",
-             "message": "tiers must contain at least 2 distinct, non-duplicate video ids"},
-            status_code=400,
-        )
-
-    payload = _wl_payload()
-    consumed_ids = {v["id"] for v in payload["videos"] if v.get("watched")}
-    unknown = [vid for vid in flat if vid not in consumed_ids]
-    if unknown:
-        return JSONResponse(
-            {"ok": False, "error": "not_consumed",
-             "message": "not in the consumed pool: " + ", ".join(unknown[:5])},
-            status_code=404,
-        )
-
-    set_id = uuid.uuid4().hex
-    created_at = datetime.now().isoformat(timespec="seconds")
-    rows = _wl_rows_for_tiers(tiers, set_id, created_at)
-
-    with _wl_rec_lock:
-        _wl_append_rec_matches(rows)
-        # Re-read videos under the lock too - a concurrent eval-save could
-        # have changed who's consumed since payload was fetched above.
-        fresh_videos = _wl_payload()["videos"]
-        fit_data = _wl_refit_rec_elo(fresh_videos)
-        match_counts = _wl_rec_match_counts()
-
-    # Full match-count map back too (increment 19 item 4), not just this
-    # round's members - server-authoritative so the client never has to
-    # re-derive "+= (round size - 1) per participant" itself.
-    return {
-        "ok": True, "set_id": set_id, "rows": len(rows),
-        "elos": {vid: fit_data[vid]["elo"] for vid in flat if vid in fit_data},
-        "sigmas": {vid: fit_data[vid]["sigma"] for vid in flat if vid in fit_data},
-        "matches": match_counts,
-    }
-
-
-@app.post("/api/wl/rank-set-undo")
-def wl_rank_set_undo(body: _WlRankSetUndoBody):
-    """Drops one previously-submitted round entirely (increment 18b item 3's
-    'Z' shortcut) and refits. Not partial - a ranking round is one atomic
-    judgement."""
-    with _wl_rec_lock:
-        removed = _wl_rec_matches_delete_set(body.set_id)
-        if not removed:
-            return JSONResponse(
-                {"ok": False, "error": "not_found", "message": "no rows for that set_id"},
-                status_code=404,
-            )
-        fresh_videos = _wl_payload()["videos"]
-        fit_data = _wl_refit_rec_elo(fresh_videos)
-        match_counts = _wl_rec_match_counts()
-
-    # Full map back (not just the undone set's members) - simplest way for
-    # the client to keep its local video cache correct, and cheap: this is
-    # the same dict _wl_refit_rec_elo just wrote to rec-elo.json.
-    return {
-        "ok": True, "removed_rows": removed,
-        "elos": {vid: d["elo"] for vid, d in fit_data.items()},
-        "sigmas": {vid: d["sigma"] for vid, d in fit_data.items()},
-        "matches": match_counts,
-    }
+@app.post("/api/wl/unrank")
+def wl_unrank(body: _WlUnrankBody):
+    if not _WL_VIDEO_ID_RE.match(body.video_id) or body.axis not in ranks.AXES:
+        return JSONResponse({"ok": False, "error": "bad_body", "message": "no such video or axis"}, status_code=400)
+    ranks.remove(_WL_ROOT, body.video_id, body.axis)
+    _wl_void_remove(body.video_id)
+    with _wl_ratings_lock:
+        ratings = _wl_load_ratings()
+    return {"ok": True, "standings": _wl_standings(ratings)}
 
 
 def _wl_text_file(vid: str, dir_path: Path, suffix: str):

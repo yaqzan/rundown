@@ -8,7 +8,7 @@ server.ps1 services `rundown` and `rundown-tunnel`.)
 
 Two things in one repo: (1) YouTube URL → transcript → summary and grade, end to end
 from the web page or the share button (CLI: transcript or triage prompt); (2) a full watch-later recommendation
-system (Claude-gisted, Elo-ranked) on the /wl board.
+system (Claude-gisted, ranked by you) on the /wl board.
 AI steps run through `claude -p` or Claude Code subagents (global no-API-key rule).
 
 **Public repo, plug and play.** Owner data never enters git: `wl/` (corpus,
@@ -20,11 +20,11 @@ watch-later.md "Data location".
 ## Documentation map
 
 - [.claude/docs/watch-later.md](.claude/docs/watch-later.md) — the wl/ pipeline:
-  data location, data files, scripts, gist system, Elo engine, calibration.
+  data location, data files, scripts, gist system, ranking, calibration.
 - [.claude/docs/board-ui.md](.claude/docs/board-ui.md) — /wl board conventions:
-  look, grade boxes, reader, Compare mode, deploy/verify rules.
+  look, grade boxes, reader, ranking, deploy/verify rules.
 - [.claude/docs/extension.md](.claude/docs/extension.md) — the YouTube extension (`extension/`): the button and the Watch Later sync, how it reaches the server, how to test it.
-- Elo scorer: read the docstring of `rundown/recelo.py` before touching it; its CRITICAL rules are constraints.
+- Ranking finished videos (Enjoy, Learn, Use): watch-later.md "Ranking", board-ui.md "Ranking".
 - [ops/windows/README.md](ops/windows/README.md) — watchdog + tunnel setup.
 - [INSTALL.md](INSTALL.md), [extension/README.md](extension/README.md), README — for people and agents who install it. A
   changed command, port, check or setting changes there too. Pictures in `docs/` show the sample list only, never `wl/`.
@@ -95,8 +95,7 @@ watch-later.md "Data location".
   the "Rundown Gists" task daily on what that missed; each run also tags new videos.
 - `scripts/gist_retell.py` — writes older summaries afresh the way new ones are, keeping the rest of the page. `scripts/gist_voice.py`, which only edited
   them (`voice-edit.md`, `voice-read.md`), came before it.
-- `rundown/recelo.py` + `tests/test_recelo.py` — Bradley-Terry/Plackett-Luce
-  Worth-Elo scorer.
+- `rundown/ranks.py` — your ranking of finished videos on three axes; grades come from it.
 - `scripts/` — pipeline tooling (see watch-later.md for the run order).
 
 ## Keeping these docs honest

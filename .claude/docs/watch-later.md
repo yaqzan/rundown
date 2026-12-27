@@ -25,7 +25,7 @@ stage is resumable and rerunnable.
 | details/<id>.json | wlrun + edge_grab | timed lines, description, chapters, most-replayed curve, tags, counts (`rundown/details.py`). Fetched since 2026-12-22 only. `gist_input.py` reads the timed lines and chapters |
 | tiers.csv | tiering batches + inherit | PRE-gist verdicts: grade S–D, mode watch/either/gist, score, reason, confidence (append-only, last row per id wins) |
 | ratings.json | board | user ratings: rating, mode, stage (when the rating was given: pre = guess, post = verdict), watched, dropped ("Not for me"), user_score, pre_rating/pre_user_score (the guess a verdict replaced) |
-| evals.json | board | post-gist evals: enjoyment/interest/utility (floats 1–5), watch_need, consumed_via watched/gisted/both, note |
+| evals.json | board | post-gist review: watch_need, consumed_via watched/gisted/both, note (older entries: enjoyment/interest/utility 1–5) |
 | watch-whole.json | sweeps and the owner's rulings | `{id: why}`: watched whole or not at all (comedy, basketball footage). For summaries from before the verdict set `watch_whole`; the server reads both and then shows no parts |
 | summaries/NNNN-<id>.md | gist agents | the gists; end with a RATINGS json fence (see gist.md contract) |
 | gist-queue.json | curate_queue + board + skill | pending/done/skipped gist work |
@@ -42,7 +42,7 @@ stage is resumable and rerunnable.
 | lists.json | gist_write / by hand | video id -> its items, for a video whose summary is numbered; `[]` = prose. An entry is never written over |
 | cleared.json | board | the owner's answer for a tag of old videos |
 | pages/<name>.json | topic_page | topic pages; `pages/reading/` keeps what each transcript gave |
-| rec-matches.jsonl + rec-elo.json | Compare mode | Worth-Elo pairwise history + fitted scores |
+| ranks.json | board | your ranking of finished videos, one list per axis (below) |
 | anchors.md | analyze_ratings | user's own ratings as few-shot anchors for agents |
 
 Also in wl/: `manner.md` (how summaries should sound), `taste.md` (the rubric — grade=appeal, mode, datedness,
@@ -214,7 +214,7 @@ page, `ytdlp.py` sends no cookies, and the signed-in Edge opens only the Watch L
 ## Taking videos off YouTube's list
 
 YouTube's API can't reach Watch Later, so it happens in the owner's signed-in browser. It opens no video, so nothing lands
-in the history. Finishing and grading a video approves it; "Not for me", or scores without a grade, needs Remove on Done
+in the history. Finishing and ranking a video approves it; "Not for me" needs Remove on Done
 (`wl/leaving.json`; board-ui.md); finished with neither can't be removed. The extension removes them
 when they next open their Watch Later (extension.md "Removals"). `python scripts/leaving.py` shows what waits.
 Without the extension, and only with the owner's OK for that run:
@@ -258,17 +258,20 @@ Which video said what comes from the reading, never from the joining step.
   "how interesting", never "whether". Not wanting it is `dropped` ("Not for me"),
   never a low grade; the gist queue passes over those. `taste-mismatch` is rare.
 
-## Worth-Elo engine
+## Ranking (`rundown/ranks.py`)
 
-- `rundown/recelo.py`: batch Bradley-Terry MAP + Plackett-Luce set
-  decomposition, sigma posterior, priors seeded from evals→predictions→bands
-  on an 800–1200 ladder (PRIOR_SD 0.6 logit). NEVER score a ranking set's
-  stored pairs as independent duels — see `recelo.py`'s docstring for why.
-- Endpoints: GET /api/wl/rank-set (consumed-only pool, uncertainty-anchored,
-  boundary-bias 0.65, ±1 band fence), POST rank-set-result (C(n,2) rows,
-  full-history refit), POST rank-set-undo (drops whole set).
-- Placement-first flow: consumed videos need no hand scores — comparisons
-  place them; E/L/U taps are optional dimension signal.
+Replaces the Compare mode and its Bradley-Terry scorer (never used: no round was recorded) and hand scoring (owner,
+2026-12-27). In git history before that date if wanted.
+- `wl/ranks.json`: one list per axis (`enjoyment`, `interest` = Learn, `utility` = Use), best first, ties side by side.
+  **The list is the ranking**: nothing is fitted, so a video sits where it was put. A fit is for reconciling many noisy
+  rounds; here one person places each video once, and a fit would move it off that spot.
+- Worked out on every read, never stored: a score per axis (800-1200 by how far down the list), the overall score (mean
+  of the three) and, from the overall place among videos ranked on all three, the grade (same shares as Claude's).
+- `ranks.graded()` lays that grade over ratings.json for the board and Watch Later (`leaving`, so ranked = reviewed and
+  queued to come off the list). ratings.json is never written with it; hand grades stand until a video is ranked.
+  Scripts that read ratings.json directly see only what was said by hand.
+- `POST /api/wl/rank` (`after`, `level` or neither; `move` for "Rank again") and `/api/wl/unrank`; tests `tests/test_ranks.py`.
+- A grade from the ranking is not logged for "For you": it moves as other videos are ranked.
 
 ## Rec-curve plan (staged)
 
@@ -276,5 +279,5 @@ Stage 0: unification re-pass over legacy gists (claude_score +
 predicted_user_score 0–100 for all, gist-only reads). Stage 1: zero-token
 script — calibrate predictions vs evals, percentile-normalize, quantile
 tiers → wl/rec.csv. Stage 2 optional: strict-rank tournament over the head.
-Stage 3: rerun stage 1 on schedule. Elo posterior supersedes forced
-quantiles wherever comparison coverage exists.
+Stage 3: rerun stage 1 on schedule. The owner's own ranking (above)
+supersedes forced quantiles for what they finished.

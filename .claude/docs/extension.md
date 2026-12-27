@@ -15,8 +15,8 @@ and maybe display it underneath right above the comments." An unpacked Manifest 
 - The board's rules on parts hold here too (board-ui.md "Parts worth watching"): only parts the server passed are
   buttons, and none show for `unnecessary` or `watch_whole`. The summary reader is a small copy of wl.html's: a
   change to the summary format touches both.
-- **Your review** (owner, 2026-12-25: "more concise, no text input or anything"): Grade, Enjoy, Learn, Use, Summary
-  (`watch_need`), How (`consumed_via`), Finish. No note, averages or explanations: don't add them. It stores what the
+- **Your review** (owner, 2026-12-25: "more concise, no text input or anything"): Summary (`watch_need`), How
+  (`consumed_via`), Finish, then "Rank it" (the board at `/wl#rank=<id>`). No grade or scores (owner, 2026-12-27). No note, averages or explanations: don't add them. It stores what the
   board's form stores and follows its rules (board-ui.md "Your review"): nothing sent per tap; all of it at Finish, or on Hide,
   another video or leaving the tab; only touched fields; only Finish marks it done.
   A failed save says so in the form, or on the button once the form is gone, and goes up again at the next press or
@@ -54,7 +54,7 @@ Owner (2026-12-25): asked whether the extension ever removed watched videos, the
   is sent to the sync's error line. Refusals and the wrong-account quiet hold removals for hours.
 - The open page keeps showing removed rows until reloaded.
 - Known limits: it does not check which YouTube account is signed in beyond the wrong-account quiet; a video finished
-  and graded before it was put on the list is removed on the next visit.
+  and ranked before it was put on the list is removed on the next visit.
 
 **Testing.** Load a copy with the port changed to 7779 in `background.js` and `manifest.json`, against a throwaway copy
 of the app and `wl/`, in Playwright: `launch_persistent_context(channel="msedge", headless=True)` with `--load-extension`.

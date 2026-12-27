@@ -8,8 +8,8 @@ grades it, and a board shuffles the best of the list to the top so I always know
 
 - **Paste a link** and the summary is there about a minute later, with the parts worth seeing for yourself
   marked in the video.
-- **Work through a backlog.** Your whole Watch Later list on one board, with grades, search, topics and a
-  compare mode that learns your taste from head-to-head picks.
+- **Work through a backlog.** Your whole Watch Later list on one board, with grades, search, topics and your
+  own ranking of what you finished, instead of scores.
 - **Stay on YouTube.** A [browser extension](extension/README.md) puts a Rundown button beside Subscribe, shows
   the summary above the comments, and brings in what you add to Watch Later.
 - **Share a summary, keep the rest.** Swap `www.youtube.com` in a video's address for your own domain and anyone can
@@ -58,10 +58,10 @@ The transcript tool works on its own too, with no Claude and no setup beyond the
 
 The front page is a feed, best first. Click a video and it opens with the player, its gist and, at the
 end, your review: nothing is sent while you fill it in; it saves at Finish, or when you leave the video. Dashed grades are guesses made before reading, solid ones are Claude's
-after reading, and a ring means you graded it after reading, which always wins. A guess you made earlier is
-kept when you change your mind, because the gap between the two is what the system learns from.
+after reading, and a ring means it is yours, which always wins. You never score a finished video: you say where it
+goes among the ones before, once for how much you enjoyed it, learned from it and can use it, and your grade follows.
 
-The list is shuffled once a day, best videos most often, and what you pass over sinks. Compare ranks what you've finished against each other. Paste a YouTube link in the search box and it
+The list is shuffled once a day, best videos most often, and what you pass over sinks. Paste a YouTube link in the search box and it
 opens that video, or queues it: it is summarized in the background while you carry on.
 
 ## What's yours stays yours
@@ -133,7 +133,7 @@ summarizable, so a trailer doesn't pretend to be a lecture.
 ## Layout
 
 ```
-rundown/            the Python package: CLI, extractors, web app, ranking model
+rundown/            the Python package: CLI, extractors, web app, your ranking
 rundown/static/     the paste-a-link page and the /wl board (plain HTML and JS, no build step)
 rundown/public.py   the read-only pages strangers can see, if you turn them on
 rundown/prompts/    the prompts Claude works from (copy triage.example.md to triage.md
