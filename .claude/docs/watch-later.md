@@ -173,13 +173,14 @@ Per video, all through `claude -p` with no settings, no MCP and an empty folder:
   `wl/prose/voice1/`): the summary is first person, except that an interview
   (asked and answered, or a host with a guest) is told in the third person (owner, 2026-12-25); the extra paragraph is about the point the video makes, not a
   name it passes. Summaries without `voice` are the older third-person ones.
-- **Older ones move into that voice with `scripts/gist_voice.py`** (`--next N` or ids, dry run without `--apply`): Haiku settles
-  who speaks and returns small edits (`voice-edit.md`), Opus reads old and new whole and returns fixes (`voice-read.md`), code
-  makes the changes, so the writing the owner likes stays. Interviews, and videos where nobody speaks to the viewer, keep
-  their words. A line that is the summary writer's own opinion of the video is cut (one at most, about 7 in 100 pages; owner, 2026-12-25). The old page is in
-  `wl/summaries-before-voice1/`, every change in `wl/voice-log.jsonl`. To undo one, copy the old page back: `--next` then leaves it alone. $0.045 a video; about 2 in 100 have a
-  slip. Tested and no better: a second reader, more effort, Opus for every step (`wl/prose/voice1/`). It sets
-  `DISABLE_PROMPT_CACHING`: `claude -p` otherwise pays double for prompts sent once.
+- **Older ones are written afresh with `scripts/gist_retell.py`** (`--next N` or ids, dry run without `--apply`; owner, 2026-12-27: "I like the
+  rewrite idea"). Moving "he" to "I" in the old text (`gist_voice.py`, 30 pages, 2026-12-25) cost more with a strict check and kept lines like "I
+  identify three causes". On 20 videos a strict reader found 55 wrong claims in the old texts, none in the new. The page keeps its grades, scores and
+  parts (only their wording is brought along); the line under the title is changed only where it calls the presenter "he", and "One more thing" only
+  where it is about a side detail. A page is done once its old one is in `wl/summaries-before-retell/`; copy that back to undo it. Under 60 words
+  a minute (music, driving) nobody tells it: those are left alone.
+- **`HUMOR`** goes into the short brief ("three totally different jokes" is fine: each telling picks from the presenter's own). `corrected()` finds
+  every fix's place in the text as given, and drops one that would say a sentence twice (a moved sentence did).
 - `funnel: 3` in the RATINGS json marks these. `--redo` replaces lower ones and keeps the old file in
   `wl/summaries-before-funnel3/` (July's are in `wl/summaries-old/`). Nothing else overwrites a summary. `long: 1`: its only summary is a long one.
 - Older transcripts have no times: they are worked out from each word's place (213 videos with known times: 7 s off in

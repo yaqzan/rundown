@@ -132,9 +132,14 @@ def manner() -> str:
     return own.read_text(encoding="utf-8").strip() if own.exists() else _prompt("manner.md")
 
 
+HUMOR = """ If the presenter is funny, be funny in the same way: keep their two or three best jokes, set each one up and let it
+land where they do, deadpan where they are deadpan. Never explain a joke, and never say that something is funny. If they are not
+joking, add no jokes. Keep events in the order they happened."""
+
+
 def brief(words: int, long: str = "") -> str:
     """The one brief for prose summaries. A long video's has long.md in it, and a floor in place of the ceiling."""
-    return f"{_prompt('summary.md')}\n\n{manner()}".replace("{long}", f"\n\n{long}\n\n" if long else "") \
+    return f"{_prompt('summary.md')}\n\n{manner()}".replace("{long}", f"\n\n{long}\n\n" if long else HUMOR) \
         .replace("{limit}", f"no fewer than {round(words * 0.9)}" if long else f"never more than {max(600, int(round(words * 1.28, -1)))}").replace("{words}", str(words))
 
 
@@ -144,7 +149,7 @@ def _json(path: Path) -> dict:
 
 def _put(path: Path, text: str) -> None:
     """Whole or not at all, and never seen half-written in wl/summaries."""
-    part = ROOT / f"{path.name}.part"
+    part = ROOT / f"{path.parent.name}-{path.name}.part"   # a page has the same name in summaries/ and long/
     part.write_text(text, encoding="utf-8", newline="\n")
     for attempt in range(30):   # Windows refuses while a page load has the file open
         try:
@@ -187,7 +192,7 @@ def ask(system: str, user: str, schema: dict, model: str, images: list[bytes] = 
         said = str((data or {}).get("result") or r.stderr or r.stdout)[-300:]
         # these are about the video, so they count as one of its tries
         its_own = data is not None and (not data.get("is_error")
-                                        or re.search(r"too long|safeguards|usage policy|legal/aup|structured output", said, re.I))
+                                        or re.search(r"too long|safeguards|usage policy|legal/aup|can't help with this|structured output", said, re.I))
         raise (ValueError if its_own else ClaudeDown)(said)
     return data["structured_output"]
 
@@ -227,18 +232,50 @@ def _clock(s: float) -> str:
 
 def check(text: str, source: str, says: list, brief: str = CHECK, model: str = CHECKER, effort: str | None = None) -> str:
     """The text with what the source doesn't bear out put right."""
-    for fix in ask(brief, f"===== SOURCE =====\n\n{source}\n\n===== TEXT =====\n\n{text}",
-                   _object(fixes=_list(quote=TEXT, replacement=TEXT, why=TEXT)), model, effort=effort)["fixes"]:
+    fixes = ask(brief, f"===== SOURCE =====\n\n{source}\n\n===== TEXT =====\n\n{text}",
+                _object(fixes=_list(quote=TEXT, replacement=TEXT, why=TEXT)), model, effort=effort)["fixes"]
+    return corrected(text, fixes, says)
+
+
+def corrected(text: str, fixes: list[dict], says: list) -> str:
+    """Every place is found in the text as it was given: a sentence that two fixes move would otherwise be there twice."""
+    places, names = [], []
+    for fix in fixes:
+        quote, put = fix["quote"], fix["replacement"]
         # A misheard name is wrong everywhere it appears; any other quote has to point at one place.
-        name = re.fullmatch(r"[A-Z][\w'-]*( [A-Z\d][\w'-]*){0,2}", fix["quote"]) and not re.search(r"\b\d{4}\b", fix["quote"])
-        used = bool(fix["quote"].strip()) and (text.count(fix["quote"]) == 1 or bool(name) and fix["quote"] in text) \
-            and not re.search(r"\n|\[\d+:\d\d", fix["quote"] + fix["replacement"])   # [m:ss] is the transcript's
+        name = re.fullmatch(r"[A-Z][\w'-]*( [A-Z\d][\w'-]*){0,2}", quote) and not re.search(r"\b\d{4}\b", quote)
+        used = bool(quote.strip()) and (text.count(quote) == 1 or bool(name) and quote in text) \
+            and not re.search(r"\n|\[\d+:\d\d", quote + put)   # [m:ss] is the transcript's
         if used and name:
-            text = re.sub(rf"(?<!\w){re.escape(fix['quote'])}(?!\w)", lambda _: fix["replacement"], text)
+            names.append((quote, put))
         elif used:
-            text = text.replace(fix["quote"], fix["replacement"])
-        says.append(f"  {'fixed' if used else 'NOT FIXED'}: {fix['quote']!r} -> {fix['replacement']!r}")
-    return re.sub(r"\n\s*\n", "\n\n", re.sub(r" {2,}", " ", text)).strip()   # a claim with nothing behind it is cut whole
+            at = text.index(quote)
+            used = all(at + len(quote) <= a or at >= b for a, b, _ in places)
+            if used:
+                places.append((at, at + len(quote), put))
+        says.append(f"  {'fixed' if used else 'NOT FIXED'}: {quote!r} -> {put!r}")
+
+    def placed(places: list[tuple[int, int, str]]) -> str:
+        better = text
+        for a, b, put in sorted(places, reverse=True):
+            better = better[:a] + put + better[b:]
+        return better
+
+    better = placed(places)
+    if new := set(twice(better)) - set(twice(text)):   # moved, and the place it came from was not cleared
+        kept = [p for p in places if not any(said in p[2] for said in new)]
+        says.append(f"  LEFT OUT: {len(places) - len(kept)} that would say something twice")
+        better = placed(kept)
+        better = text if set(twice(better)) - set(twice(text)) else better
+    for quote, put in names:
+        better = re.sub(rf"(?<!\w){re.escape(quote)}(?!\w)", lambda _: put, better)
+    return re.sub(r"\n\s*\n", "\n\n", re.sub(r" {2,}", " ", better)).strip()   # a claim with nothing behind it is cut whole
+
+
+def twice(text: str) -> list[str]:
+    """Sentences of six words or more that are there more than once."""
+    said = [s.strip() for s in re.split(r"(?<=[.!?])[\"”’)]*\s+", text) if len(s.split()) > 5]
+    return [s for s in set(said) if said.count(s) > 1]
 
 
 def choose_parts(source: str, text: str, row: dict, verdict: dict, shots: list[bytes]) -> list[dict]:
@@ -567,7 +604,8 @@ def each_page(order: list[str], work, done: str, rows: dict, apply: bool, at_onc
         print(f"{len(order)} to make {done} (DRY RUN, --apply to do it)")
         return 0
     os.environ["DISABLE_PROMPT_CACHING"] = "1"   # each prompt is sent once; storing it doubles its price
-    failed = down = 0
+    failed = down = left = 0
+    stopped = False
     with ThreadPoolExecutor(at_once) as pool:
         jobs = [(v, pool.submit(work, v)) for v in order]
         for n, (v, job) in enumerate(jobs, 1):
@@ -576,17 +614,21 @@ def each_page(order: list[str], work, done: str, rows: dict, apply: bool, at_onc
                 down = 0
                 print(f"{done} {v}  {rows[v]['title'][:60]}", *says, sep="\n")
             except CancelledError:
+                left += 1
                 continue
             except Exception as e:  # noqa: BLE001 - the next page may be fine; this one is as it was
                 failed += 1
                 down = down + 1 if isinstance(e, ClaudeDown) else 0
                 print(f"FAILED {v}: {type(e).__name__}: {e}")
-                if down == 5:   # it is Claude, not the videos: the same command carries on later
+                if down == 5 and not stopped:   # it is Claude, not the videos: the same command carries on later
+                    stopped = True
                     for _, j in jobs:
                         j.cancel()
             if n % 25 == 0 or n == len(jobs):
                 print(f"{n} of {len(jobs)}  {datetime.now():%H:%M}", flush=True)
-    return 3 if down >= 5 else 1 if failed else 0
+    if stopped:
+        print(f"STOPPED: Claude is down or over its limit, {left} not begun  {datetime.now():%H:%M}", flush=True)
+    return 3 if stopped else 1 if failed else 0
 
 
 def name(done: list[dict]) -> None:
