@@ -9,7 +9,11 @@ is very wide, so a column narrower than what it sits under or in must be centred
 (owner, 2026-12-23): the gist under the player, Done's ranked lists with their tools row.
 
 - **Feed:** thumbnail with the reading time and length on it, grade box where YouTube puts the channel picture. Nothing is
-  open until you click. Below 620px the pictures run edge to edge.
+  open until you click.
+- **Phone (below 620px)** (owner, 2026-12-28, on edge-to-edge pictures, two videos to a screen: "very subpar, not very aligned,
+  doesn't utilize space very well"): every list is rows, about seven to a screen: picture (144px) left, title up to three
+  lines, grade box right with the tick under it. **One gutter, 16px**: header, tools, headings,
+  rows, topics, the watch page. Only grounds and the watch page's pictures run to the edge.
 - **Watch page (1600px and up, the desktop):** the player with the gist under it on the left, the same list is "Up next" on
   the right and keeps the open video in sight. Below 900px it covers the screen.
 - **Watch page, 900-1599px (the laptop)** (owner, 2026-12-25: the player was "tiny"; "primarily the video", "don't narrow
@@ -54,7 +58,9 @@ is very wide, so a column narrower than what it sits under or in must be centred
 
 ## Look
 
-- YouTube-like: Roboto, pills and rounded cards. Archivo condensed is only the wordmark.
+- YouTube-like: Roboto, pills and rounded cards. Archivo condensed is only the wordmark. The fonts are our own copies
+  (`static/fonts/`, latin and latin-ext, kept by the browser for a year: a changed font needs a new file name). Google's stylesheet
+  held up the first paint. The paste page has the same `@font-face` lines: change both.
 - All colours are tokens in `:root`, so a tint is one block. **Warm** (default) or **YouTube grey**
   (`data-tint=grey`), switched by the flame in the header (filled = warm), kept in `rundown-tint` and applied by a script in
   the head before the first paint. The paste page (`index.html`) follows the same setting with the
@@ -65,6 +71,20 @@ is very wide, so a column narrower than what it sits under or in must be centred
 - The icon stays (owner), and its shrinking lines are the "read" glyph on the queue button.
 - Plain words, sentence case, no emoji. "Done", not "consumed"; "Use", not "Utility". Data keys keep
   their old names (`consumed`, `interest`, `utility`, `watched`).
+
+## Opening fast (owner, 2026-12-28: "It loads slow ... Make it fast")
+
+The phone reaches this computer over Tailscale, sometimes through a relay, so bytes and round trips cost more than work.
+- **The last list is on the page before the server answers.** `keepList` holds it in Cache Storage (`rundown-list`) with the
+  server's ETag; the start paints it, then `loadData` asks with that tag and gets 304 or the new list, which moves nothing (same
+  draw) and reuses every card that comes out the same (`renderBoardMore(old)`; that is why `.no` is a CSS counter). It is kept
+  again 1.5 s after a save, or a video finished just before closing would be back for a moment.
+- Not painted from the copy: `#v=` and `#rank=` (a new video is only in the server's list), and on a new day not until
+  `/api/wl/shown` has given the day's draw (yesterday's order would be swapped under your thumb).
+- A kept list this page can't draw (from before a new field) is dropped for the server's. A video that is open is drawn again when the
+  server's list says something else about it, except a form being filled in.
+- **A list read while a save was on its way is read again** (`saves`, `underway`): it may be from before the save and would undo it
+  on the page. Every write goes through `post`, or `track`.
 
 ## Header, tabs, tools
 
@@ -78,8 +98,9 @@ is very wide, so a column narrower than what it sits under or in must be centred
 - **Compact header** (owner, 2026-12-24, on two rows of boxy pills and a phone strip cut off at both ends: "that looks
   awful ... use best practices for ux and also be space optimal"). Tabs are words with a bar under the open one, no
   boxes; a topic page's sections use the same `.tab`. **One row from 1100px** (logo, tabs, search; narrower, the search box
-  became a stub). On a phone (below 620px) the logo loses its wordmark and the tabs sit together at the left, each count
-  small and raised beside its word (a floating badge covered it). Nothing moved to the bottom.
+  became a stub). On a phone (below 620px) it is one row too: logo without its wordmark, tabs, search, flame, each count
+  small and raised beside its word (a floating badge covered it). The box there says "Search or paste"; while you type in it
+  the tabs step aside (`.top:has(#search:focus)`). Nothing moved to the bottom.
 - Tabs: Done (`consumed`; its number is how many wait for "Remove" or "Keep there"), Topics (once videos have
   topics), plus Backfill only while it has videos. Ranking is a mode of Done, opened by a button in Done's tools row
   ("Rank (n)": how many finished videos still wait); the Done tab leaves it.
@@ -223,7 +244,7 @@ No reading time = no gist yet. No play icon and no line under the title (owner).
 for screen readers.
 
 **The tick on the picture** (owner, 2026-12-23): "I've already watched this", without opening it. Always there on a touch
-screen, on hover with a mouse; Undo for 8 seconds. Not in ranked lists or Up next. It says
+screen (on the phone's rows under the grade box, off the small picture), on hover with a mouse; Undo for 8 seconds. Not in ranked lists or Up next. It says
 nothing about wanting more, so "For you" doesn't learn from it.
 
 Flags in the meta line: `visual-heavy` only for the bottom ~15% wpm of this list (computed per load,
@@ -328,6 +349,10 @@ ranks), rate, eval, queue, gist, excerpt, shown, leaving, clear, page, rank, unr
 own devices only (`_own_device`), or `X-API-Key` when a key is set, on the whole prefix. Gist parsing: LAST json fence wins; malformed file = no `post`,
 never a 500.
 
+- `list` is 3.5 MB: encoded once a version (`_wl_body`), 304 for a page that has it, everything over 1 kB gzipped (660 kB). The
+  pages and `jobs.js` answer 304 too (`_page`).
+- **A new summary reads one file, not all** (`_wl_gist_files`, by time and size): reading all 2,400 took 10 s, a minute with a
+  cold disk, for whoever opened the board after the daily run. The first read after a restart is done at startup (`_warm_list`).
 - A save checks its video against `_wl_index`, not `_wl_payload`: the save before it made the payload stale, and
   rebuilding the whole list for every save was most of the wait. The list itself reads folders with `os.scandir`
   (`iterdir` + `is_file` cost half a second), and `ratings.json`/`evals.json` under their locks: on Windows a file

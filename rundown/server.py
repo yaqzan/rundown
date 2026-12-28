@@ -38,8 +38,10 @@ burst can't fan out Edge instances via the browser strategy.
 from __future__ import annotations
 
 import csv
+import hashlib
 import hmac
 import json
+import mimetypes
 import os
 import re
 import threading
@@ -50,7 +52,8 @@ from pathlib import Path
 
 import anyio
 from fastapi import FastAPI, Query, Request
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -68,7 +71,17 @@ app = FastAPI(title="Rundown", docs_url=None, redoc_url=None)
 _PAGE_HEADERS = {"Cache-Control": "no-cache", "X-Frame-Options": "DENY"}
 
 _STATIC = Path(__file__).parent / "static"
-app.mount("/static", StaticFiles(directory=_STATIC), name="static")
+mimetypes.add_type("font/woff2", ".woff2")
+_static_files = StaticFiles(directory=_STATIC)
+app.mount("/static", _static_files, name="static")
+
+
+def _page(request: Request, name: str, **headers: str) -> Response:
+    """A page of ours, or 304 when the browser already holds this version."""
+    path = _STATIC / name
+    response = _static_files.file_response(path, path.stat(), request.scope)
+    response.headers.update({**_PAGE_HEADERS, **headers})
+    return response
 
 # --- protection ---------------------------------------------------------------
 
@@ -188,7 +201,12 @@ async def guard(request: Request, call_next):
             )
     response = await call_next(request)
     response.headers["X-Frame-Options"] = "DENY"   # the /static copies of the pages too: a framed one invites a click
+    if path.startswith("/static/fonts/") and response.status_code in (200, 304):
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"   # a changed font gets a new name
     return response
+
+
+app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=6)   # after guard, so around it: the phone's way in is slow
 
 
 # --- routes -------------------------------------------------------------------
@@ -203,13 +221,13 @@ def index(request: Request):
         return RedirectResponse(f"/?{request.url.query}&ask=1", status_code=303)
     # no-cache (not no-store): browser refreshes always revalidate the HTML shell
     # against the server instead of serving a stale copy. /static/* stays cacheable.
-    return FileResponse(_STATIC / "index.html", headers=_PAGE_HEADERS)
+    return _page(request, "index.html")
 
 
 @app.get("/jobs.js")
-def jobs_js():
+def jobs_js(request: Request):
     """Shared by both pages. Not from /static: a browser may keep an old copy of those."""
-    return FileResponse(_STATIC / "jobs.js", media_type="text/javascript", headers=_PAGE_HEADERS)
+    return _page(request, "jobs.js", **{"Content-Type": "text/javascript; charset=utf-8"})   # Windows may call it text/plain
 
 
 @app.get("/api/health")
@@ -359,8 +377,11 @@ _wl_evals_lock = threading.Lock()
 _wl_queue_lock = threading.Lock()
 _wl_cache_lock = threading.Lock()
 _wl_cache: tuple | None = None  # (sig, payload) - sig is a tuple of (path, mtime_ns|None)
+_wl_body_lock = threading.Lock()
+_wl_body: tuple | None = None  # (payload, the same as JSON bytes, its ETag)
 _wl_gists_cache_lock = threading.Lock()
 _wl_gists_cache: tuple | None = None  # (summaries_dir_mtime_ns|None, {video_id: post_dict})
+_wl_gist_files: dict[str, tuple] = {}  # file name -> ((mtime_ns, size), post_dict|None)
 def _wl_parse_int(s: str | None) -> int | None:
     s = (s or "").strip()
     if not s:
@@ -656,11 +677,10 @@ def _wl_parse_gist_post(text: str) -> dict | None:
 
 
 def _wl_load_gist_posts() -> dict[str, dict]:
-    """Parses every wl/summaries/*.md file's RATINGS block once, cached on the
-    summaries directory's own mtime - same pattern _wl_sig() already relies on
-    for has_gist membership (a dir's mtime changes when files are added inside
-    it, which is the scenario that matters here: new gists appearing)."""
-    global _wl_gists_cache
+    """Every wl/summaries/*.md file's RATINGS block. Looked at again when the directory's own mtime
+    changes (a file was added, same as _wl_sig()), and then only new or changed files are read:
+    reading all of them took 10 seconds, for whoever opened the board after a new summary."""
+    global _wl_gists_cache, _wl_gist_files
     summaries_dir = _WL_ROOT / "summaries"
     try:
         mtime = summaries_dir.stat().st_mtime_ns
@@ -672,20 +692,27 @@ def _wl_load_gist_posts() -> dict[str, dict]:
             return _wl_gists_cache[1]
 
         posts: dict[str, dict] = {}
+        files: dict[str, tuple] = {}
         if summaries_dir.is_dir():
-            for entry in summaries_dir.iterdir():
-                name = entry.name
-                if not (entry.is_file() and name.endswith(".md") and "-" in name):
-                    continue
-                vid = name[: -len(".md")].split("-", 1)[1]
-                try:
-                    text = entry.read_text(encoding="utf-8", errors="replace")
-                except OSError:
-                    continue
-                post = _wl_parse_gist_post(text)
-                if post is not None:
-                    posts[vid] = post
+            with os.scandir(summaries_dir) as entries:
+                for entry in entries:
+                    name = entry.name
+                    if not (name.endswith(".md") and "-" in name and entry.is_file()):
+                        continue
+                    try:
+                        stat = entry.stat()
+                        mark = (stat.st_mtime_ns, stat.st_size)
+                        known = _wl_gist_files.get(name)
+                        if known is None or known[0] != mark:
+                            text = Path(entry.path).read_text(encoding="utf-8", errors="replace")
+                            known = (mark, _wl_parse_gist_post(text))
+                    except OSError:
+                        continue
+                    files[name] = known
+                    if known[1] is not None:
+                        posts[name[: -len(".md")].split("-", 1)[1]] = known[1]
 
+        _wl_gist_files = files
         _wl_gists_cache = (mtime, posts)
         return posts
 
@@ -1007,13 +1034,31 @@ class _WlUnrankBody(BaseModel):
 
 
 @app.get("/wl")
-def wl_page():
-    return FileResponse(_STATIC / "wl.html", headers=_PAGE_HEADERS)
+def wl_page(request: Request):
+    return _page(request, "wl.html")
 
 
 @app.get("/api/wl/list")
-def wl_list():
-    return _wl_payload()
+def wl_list(request: Request):
+    """3.5 MB: encoded once for each version, and not sent to a page that says it has this one (If-None-Match).
+    no-store because the page keeps its own copy (wl.html, keepList)."""
+    global _wl_body
+    payload = _wl_payload()
+    with _wl_body_lock:
+        if _wl_body is None or _wl_body[0] is not payload:
+            body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
+            _wl_body = (payload, body, f'"{hashlib.sha256(body).hexdigest()[:32]}"')
+        _, body, tag = _wl_body
+    headers = {"ETag": tag, "Cache-Control": "no-store"}
+    if request.headers.get("if-none-match", "").removeprefix("W/") == tag:
+        return Response(status_code=304, headers=headers)
+    return Response(body, media_type="application/json", headers=headers)
+
+
+@app.on_event("startup")
+def _warm_list():
+    """The first read of every summary takes 10 seconds or more: not while someone waits."""
+    threading.Thread(target=_wl_payload, daemon=True).start()
 
 
 @app.on_event("startup")

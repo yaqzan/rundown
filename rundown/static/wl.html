@@ -12,14 +12,21 @@
 <meta name="apple-mobile-web-app-title" content="Rundown">
 <link rel="apple-touch-icon" href="/static/icon-180.png">
 <link rel="icon" type="image/png" href="/static/favicon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75,850&family=Roboto:wght@400..700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&display=swap">
+<link rel="preconnect" href="https://i.ytimg.com">
+<link rel="preload" href="/static/fonts/roboto.woff2" as="font" type="font/woff2" crossorigin>
 <script>
   // Before the first paint: warm unless the header button was switched to grey.
   try { if (localStorage.getItem('rundown-tint') === 'grey') { document.documentElement.dataset.tint = 'grey'; document.querySelector('meta[name=theme-color]').content = '#0F0F0F'; } } catch (e) { /* storage blocked: warm */ }
 </script>
 <style>
+  /* Our own copies (static/fonts, all under the Open Font License): Google's stylesheet held up the first paint */
+  @font-face { font-family: Archivo; src: url(/static/fonts/archivo.woff2) format('woff2'); font-weight: 850; font-stretch: 75%; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: Roboto; src: url(/static/fonts/roboto-ext.woff2) format('woff2'); font-weight: 400 700; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+  @font-face { font-family: Roboto; src: url(/static/fonts/roboto.woff2) format('woff2'); font-weight: 400 700; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: 'Source Serif 4'; src: url(/static/fonts/serif-ext.woff2) format('woff2'); font-weight: 400 700; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+  @font-face { font-family: 'Source Serif 4'; src: url(/static/fonts/serif.woff2) format('woff2'); font-weight: 400 700; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: 'Source Serif 4'; src: url(/static/fonts/serif-italic-ext.woff2) format('woff2'); font-style: italic; font-weight: 400; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+  @font-face { font-family: 'Source Serif 4'; src: url(/static/fonts/serif-italic.woff2) format('woff2'); font-style: italic; font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
   :root {
     color-scheme: dark;
     --ground: #161412; --paper: #1F1C19; --raised: #2B2723; --ink: #E9E1D6; --grey: #A89E91;
@@ -108,9 +115,14 @@
   .rth { grid-area: th; position: relative; overflow: hidden; aspect-ratio: 16/9; margin-bottom: 11px; border-radius: 12px; background: var(--raised); display: grid; place-items: center; color: var(--grey); font-size: 14px; }
   .rth img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .rth img { pointer-events: none; }
+  .row { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  @media (hover: none) { .row:active { --under: var(--paper); } }
   .rth img, .rank img { filter: brightness(.88); } /* thumbnails glare on a dark page */
   .row.done .rth img { filter: brightness(.55); }
   .rowbody { grid-area: body; min-width: 0; }
+  .sheet { counter-reset: place; }
+  .row { counter-increment: place; }
+  .row .no::before { content: counter(place); }
   .no { display: none; grid-area: no; align-self: center; text-align: center; font-size: 15px; color: var(--grey); font-variant-numeric: tabular-nums; }
   .rowtitle { width: 100%; padding: 0; border: 0; background: none; text-align: left; font-size: 16px; line-height: 1.32; font-weight: 600; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .rowmeta { display: block; margin-top: 3px; font-size: 14px; color: var(--grey); }
@@ -138,7 +150,7 @@
   .tag .glyph { width: 13px; height: 9px; }
   .unit { margin-left: -2px; }
   /* "I've already watched this": there on a touch screen, on hover with a mouse */
-  .seen { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,.62); color: #F1ECE5; }
+  .seen { grid-area: th; justify-self: end; position: relative; margin: 6px; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,.62); color: #F1ECE5; }
   .seen svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   .seen[aria-pressed=true] { background: var(--fill); color: var(--onfill); }
   @media (hover: hover) {
@@ -223,20 +235,24 @@
   @media (hover: hover) { .tp-said:hover .tp-src { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; } }
   .tp-under { display: none; padding: 2px 14px 6px; }
   @media (max-width: 619px) {
-    .tp-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 4px; }
-    .tp-card { padding: 4px; }
+    .tp-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+    .tp-card { padding: 0; border-radius: 0; }
+    .tp-card:hover { background: none; }
     .tp-card strong { font-size: 14.5px; }
   }
   @media (max-width: 899px) {
-    .topicbar { padding: 6px 14px; gap: 8px; }
+    .topicbar { padding: 6px 16px; gap: 8px; }
     .topicbar .toolbtn { padding: 0 11px; font-size: 15px; } /* back and the two views on one line */
     .topicbar h2 { order: 1; flex: 1 0 100%; font-size: 21px; }
-    #topicPages { padding: 8px 14px calc(24px + env(safe-area-inset-bottom)); }
+    #topicPages { padding: 8px 16px calc(24px + env(safe-area-inset-bottom)); }
     .side .tp-head h2 { font-size: 24px; }
     .tp-find { width: 100%; }
     .tp-cols { display: block; }
     .tp-pane { display: none; }
-    .tp-under { display: block; }
+    .tp-under { display: block; padding: 2px 0 6px; }
+    .tp-item { width: calc(100% + 32px); margin-inline: -16px; padding: 11px 16px; border-radius: 0; } /* the words on the gutter, the ground from edge to edge */
+    .tp-list h3 { margin-inline: 0; }
+    .side .tp-list p { padding-inline: 0; }
     .tp-item.sel:not([aria-expanded=true]) { background: none; }
     .tp-item[aria-expanded=true] .tp-line { display: block; color: var(--ink); }
     .tp-said { grid-template: "quote quote" auto "pic src" auto / 88px minmax(0, 1fr); gap: 8px 12px; align-items: center; }
@@ -509,26 +525,29 @@
   }
   @media (max-width: 899px) {
     body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top); background: var(--ground); z-index: 29; } /* or the page runs under the clock */
-    .top { padding: calc(8px + env(safe-area-inset-top)) 14px 0; column-gap: 10px; }
+    /* One gutter, 16px: header, tools, headings, the watch page and (on the phone) the rows all start and end on it. */
+    .top { padding: calc(8px + env(safe-area-inset-top)) 16px 0; column-gap: 10px; }
     #search { flex: 1 1 0; height: 40px; padding: 0 16px; }
     .iconbtn { margin: 0 -8px 0 -4px; }
     .main { padding: 0 0 calc(28px + env(safe-area-inset-bottom)); }
-    .tools { padding: 4px 14px 8px; column-gap: 6px; }
+    .tools { padding: 4px 16px; gap: 6px; min-height: 48px; }
     #shuffleBtn { padding: 0 11px; }
     #shuffleBtn span { display: none; }
     #axisRow { order: 1; }
     .axis .toolbtn { padding: 0 12px; }
-    .strip { padding: 0 14px 10px; }
-    .sec { margin-bottom: 0; padding: 0 14px; }
-    .sec .strip { margin: 0 -14px; padding: 8px 14px 0; }
-    #jobs { padding: 10px 14px 0; }
+    .strip { padding: 0 16px 10px; }
+    .sec { margin-bottom: 0; padding: 0 16px; }
+    .sec .strip { margin: 0 -16px; padding: 8px 16px 0; }
+    #jobs { padding: 10px 16px 0; }
+    .error { margin: 12px 16px; }
     .sheet { padding: 0; gap: 14px 12px; }
     .empty { padding: 40px 16px; }
 
     .reader { position: fixed; inset: 0; z-index: 40; }
     body.reading { overflow: hidden; }
-    .readertop { padding: calc(6px + env(safe-area-inset-top)) 16px 8px; }
-    .readscroll { padding: 0 20px calc(20px + env(safe-area-inset-bottom)); }
+    .readertop { padding: env(safe-area-inset-top) 16px 0; }
+    .readertop button { height: 44px; margin-left: -7px; padding: 0 12px 0 0; background: none; } /* the arrow's tip on the gutter */
+    .readscroll { padding: 0 16px calc(20px + env(safe-area-inset-bottom)); }
 
     .filterpanel { inset: auto 0 0 0; width: auto; max-width: none; max-height: 82vh; border-width: 1px 0 0; border-radius: 16px 16px 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateY(100%); visibility: hidden; transition: transform .2s ease-out, visibility 0s .2s; }
     .filterpanel.open { transform: none; visibility: visible; transition: transform .2s ease-out; }
@@ -536,38 +555,62 @@
     .chip { min-height: 44px; }
     .toast { left: 12px; right: 12px; top: calc(64px + env(safe-area-inset-top)); transform: translateY(-12px); justify-content: space-between; }
     .toast.show { transform: none; }
-    .rank { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 14px; }
+    .rank { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 12px 16px; }
     .ranksubject { position: static; flex-direction: row; align-items: center; }
     .ranksubject img { width: 40%; max-width: 200px; }
     .ranksubject p { display: none; }
     .rankrung { grid-template-columns: 24px 84px minmax(0, 1fr); gap: 8px; }
   }
-  @media (max-width: 619px) { /* one card across: pictures edge to edge, like the YouTube app */
-    .brand { font-size: 0; gap: 0; } /* the icon alone: the search box needs the room */
-    .tp-tabs { justify-content: space-between; }
-    .tabs { gap: 14px; } /* two or three words: spread out, they sat at opposite edges */
-    .tabs { margin-inline: -10px; }
-    .tabs, .tp-tabs { padding-inline: 5px; } /* room for the last count, or the row scrolls */
-    .tab { padding: 0 4px; font-size: 14px; }
+  /* The phone (402px): one header row, and cards as rows, the picture on the left. Seven to a screen, where a picture
+     across the whole width left room for two (owner, 2026-12-28: "doesn't utilize space very well"). */
+  @media (max-width: 619px) {
+    .top { flex-wrap: nowrap; padding-top: env(safe-area-inset-top); column-gap: 12px; }
+    .brand { height: 54px; font-size: 0; gap: 0; } /* the icon alone: the search box needs the room */
+    .brand img { width: 32px; height: 32px; }
+    .tabs { order: 1; flex: 0 1 auto; align-self: stretch; gap: 8px; margin: 0; }
+    .tab { height: auto; padding: 0 4px; }
     .tab.active::after { left: 4px; right: 4px; }
     .tab-n { display: inline; min-width: 0; margin: 0 0 0 2px; padding: 0; background: none; font-size: 10.5px; line-height: 1; vertical-align: super; } /* raised, taking its own room: a badge covered the word */
-    .readtitle { font-size: 27px; }
-    .lede { font-size: 20.5px; }
+    #search { order: 2; flex: 1 1 90px; padding: 0 14px; }
+    .top:has(#search:focus) .tabs { display: none; } /* the whole row to type in */
+    .iconbtn { order: 3; margin: 0 -10px 0 -8px; }
+    #matchCount:empty { display: none; }
+    #rankBtn { margin-right: auto; }
+
+    .sheet { gap: 0; }
+    :is(.sheet, .sheet.ranked) .row { grid-template: "th body g" auto "th body seen" 1fr / 144px minmax(0, 1fr) 36px; gap: 0 10px; padding: 8px 16px; border-radius: 0; }
+    :is(.sheet, .sheet.ranked) .rth { margin: 0; border-radius: 8px; }
+    :is(.sheet, .sheet.ranked) .gbox { align-self: start; margin: 0; }
+    .sheet.ranked .no { display: none; }
+    .sheet .rowtitle { font-size: 15px; line-height: 1.3; -webkit-line-clamp: 3; }
+    .sheet .rowmeta { margin-top: 2px; font-size: 13px; line-height: 1.35; }
+    .sheet .found { font-size: 13px; }
+    .sheet .out button { padding: 2px 10px; font-size: 13px; }
+    .sheet .tag { height: 20px; padding: 0 5px; font-size: 12px; }
+    .sheet .tags { right: 4px; bottom: 4px; }
+    /* Under the grade, off the picture: there it would cover a third of it */
+    .seen, .seen[aria-pressed=true] { grid-area: seen; justify-self: center; margin: 5px 0 0; background: none; color: var(--grey); }
+    .seen[aria-pressed=true] { color: var(--ink); }
+    .sec { margin: 6px 0 4px; }
+    .sec ~ .sec { margin-top: 12px; padding-top: 18px; }
+
+    .tp-tabs { justify-content: space-between; margin-inline: -4px; } /* the first word on the gutter */
+    .tp-tabs .tab { height: 42px; }
+
+    .readscroll { gap: 14px; }
+    .readtitle { font-size: 24px; }
+    .lede { font-size: 19.5px; }
+    .verdict { gap: 12px; }
+    .verdict .wayicon { width: 48px; height: 48px; }
     .story { gap: 20px; font-size: 18.5px; }
     .story .opener { font-size: 22.5px; }
-    .player, .still, .aside { margin-left: -20px; margin-right: -20px; } /* pictures edge to edge */
+    .player, .still, .aside { margin-left: -16px; margin-right: -16px; } /* pictures edge to edge */
     .player { width: auto; border-radius: 0; }
     .still img, .aside { border-radius: 0; }
-    .still button { padding: 0 20px; }
-    .aside { padding: 24px 20px 16px; font-size: 17.5px; }
+    .still button { padding: 0 16px; }
+    .aside { padding: 24px 16px 16px; font-size: 17.5px; }
+    .review { padding: 16px; }
     .tools select { max-width: 122px; } /* as wide as its longest choice, it pushed Filter to a second line */
-    .sheet:not(.ranked) .row { grid-template-columns: 50px minmax(0, 1fr); padding: 0 0 12px; border-radius: 0; }
-    .sheet:not(.ranked) .rth { border-radius: 0; }
-    .sheet:not(.ranked) .gbox { margin-left: 14px; }
-    .sheet:not(.ranked) .rowbody { padding-right: 14px; }
-    .sheet.ranked .row { grid-template: "th body g" auto / 132px minmax(0, 1fr) 36px; gap: 0 10px; padding: 7px 14px; border-radius: 0; }
-    .sheet.ranked .no { display: none; }
-    .sheet.ranked .unit { position: absolute; clip-path: inset(50%); }
   }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -741,7 +784,16 @@
   function glyph(name) { return '<svg class="glyph" viewBox="0 0 17 11" aria-hidden="true"><use href="#g-' + name + '"></use></svg>'; }
 
   // POST + "did it really save": every write goes through here.
-  async function post(path, body) {
+  let saves = 0;              // begun so far
+  const underway = new Set(); // not answered yet
+  function track(sent) { // loadData waits for these
+    saves++;
+    const over = sent.then(() => {}, () => {}).then(() => underway.delete(over));
+    underway.add(over);
+    return sent;
+  }
+  function post(path, body) { return track(send(path, body)); }
+  async function send(path, body) {
     const r = await apiFetch(path, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
       keepalive: true, // survives closing the page
@@ -751,6 +803,8 @@
     try { j = await r.json(); } catch (e) { /* not json: treated as failed below */ }
     if (!r.ok || !j || !j.ok) throw new Error((j && j.message) || 'the server said ' + r.status);
     $('loadError').hidden = true;
+    listTag = '';
+    keepSoon();
     return j;
   }
 
@@ -832,44 +886,94 @@
   });
 
   // -- data loading --------------------------------------------------------
+  // The last list stays on this device and is on the page before the server has answered (start, at the end). The
+  // server is then asked with that list's tag: it says "the same", or sends the new one, which moves nothing in sight.
+  let loaded = null;  // as the server sent it; its videos are allVideos
+  let listTag = '';   // its version, empty once something was saved here
+  let keepTimer = null;
+  async function keepList(text, tag) {
+    try { await (await caches.open('rundown-list')).put('/api/wl/list', new Response(text, { headers: { ETag: tag } })); }
+    catch (e) { /* no room, or storage blocked: it comes from the server each time */ }
+  }
+  // After a save too, or a video finished now would be back for a moment at the next opening.
+  function keepSoon() {
+    clearTimeout(keepTimer);
+    keepTimer = setTimeout(() => { if (loaded) keepList(JSON.stringify(loaded), listTag); }, 1500);
+  }
+  async function keptList() {
+    try {
+      const r = await (await caches.open('rundown-list')).match('/api/wl/list');
+      return r ? { list: await r.json(), tag: r.headers.get('ETag') || '' } : null;
+    } catch (e) { return null; }
+  }
+
   async function loadData() {
     $('loadError').hidden = true;
-    await scoreQueue; // a save on its way must be in it
     try {
-      const [r, , sync] = await Promise.all([apiFetch('/api/wl/list'), loadShown(),
-        apiFetch('/api/wl/sync').then(s => s.json()).catch(() => ({}))]);
-      syncProblem = sync.problem || '';
-      if (r.status === 401) return;
-      const j = await r.json();
-      if (!j.ok) throw new Error(j.message || 'the server said no');
-      allVideos = j.videos || [];
-      drafts.forEach((d, id) => { const v = byId(id); if (v) Object.assign(v, d.grade, { eval: Object.assign({}, v.eval, d.eval) }); });
-      counts = j.counts || {};
-      cleared = j.cleared || {};
-      pages = j.pages || [];
-      shelves = j.shelves || {};
-      tagIcons = j.tag_icons || {};
-      publicHost = j.public_host || '';
-      if (history.state && history.state.topic) topicName = history.state.topic; // a reload stays in it
-      drawOrder();
-      computeWpmP15Threshold();
-      renderFilterRow();
-      renderTabs();
-      renderAxisRow();
-      renderBoard();
-      // /wl#v=<id>: where a pasted link lands once its summary is written.
-      const linked = /^#v=([\w-]{11})$/.exec(location.hash);
-      if (linked) history.replaceState(history.state, '', location.pathname);
-      // /wl#rank=<id>: where the extension's "Rank it" lands.
-      const rankIt = /^#rank=([\w-]{11})$/.exec(location.hash);
-      if (rankIt) history.replaceState(history.state, '', location.pathname);
-      if (rankIt) openRank(rankIt[1]);
-      else if (linked && byId(linked[1])) selectVideo(linked[1], true);
-      else if (!rankMode && history.state && history.state.watch) selectVideo(history.state.watch, true);
+      let r, sync, text, before;
+      do { // read while a save was on its way, it may be from before that save
+        do { await Promise.all([scoreQueue, ...underway]); } while (underway.size); // one may begin while waiting for another
+        before = saves;
+        [r, , sync] = await Promise.all([apiFetch('/api/wl/list', listTag ? { headers: { 'If-None-Match': listTag } } : {}), loadShown(),
+          apiFetch('/api/wl/sync').then(s => s.json()).catch(() => ({}))]);
+        if (r.status === 401) { if (window.caches) caches.delete('rundown-list'); return; }
+        text = r.status === 304 ? '' : await r.text();
+      } while (saves !== before);
+      const problem = sync.problem || '', said = problem !== syncProblem;
+      syncProblem = problem;
+      if (text) {
+        const j = JSON.parse(text), tag = r.headers.get('ETag') || '';
+        if (!j.ok) throw new Error(j.message || 'the server said no');
+        showList(j, tag);
+        clearTimeout(keepTimer);
+        keepList(text, tag);
+      } else if (said || drawn !== shown.draw) {
+        const keep = drawn === shown.draw;
+        drawOrder();
+        renderBoard({ keep });
+      }
     } catch (e) {
       $('loadError').textContent = "Couldn't load your list: " + e.message + '. Reload to try again.';
       $('loadError').hidden = false;
     }
+  }
+
+  function showList(j, tag) {
+    const keep = drawn === shown.draw, was = selectedId && byId(selectedId); // the same draw: nothing jumps
+    loaded = j;
+    listTag = tag;
+    allVideos = j.videos || [];
+    drafts.forEach((d, id) => { const v = byId(id); if (v) Object.assign(v, d.grade, { eval: Object.assign({}, v.eval, d.eval) }); });
+    counts = j.counts || {};
+    cleared = j.cleared || {};
+    pages = j.pages || [];
+    shelves = j.shelves || {};
+    tagIcons = j.tag_icons || {};
+    publicHost = j.public_host || '';
+    if (history.state && history.state.topic) topicName = history.state.topic; // a reload stays in it
+    drawOrder();
+    computeWpmP15Threshold();
+    renderFilterRow();
+    renderTabs();
+    renderAxisRow();
+    renderBoard({ keep });
+    // /wl#v=<id>: where a pasted link lands once its summary is written.
+    const linked = /^#v=([\w-]{11})$/.exec(location.hash);
+    if (linked) history.replaceState(history.state, '', location.pathname);
+    // /wl#rank=<id>: where the extension's "Rank it" lands.
+    const rankIt = /^#rank=([\w-]{11})$/.exec(location.hash);
+    if (rankIt) history.replaceState(history.state, '', location.pathname);
+    const now = selectedId && byId(selectedId);
+    if (rankIt) openRank(rankIt[1]);
+    else if (linked && byId(linked[1])) selectVideo(linked[1], true);
+    else if (reading()) { // its summary has come, or it was finished on another device; what is being filled in stays
+      const held = drafts.has(selectedId), says = v => JSON.stringify(held ? v.post : [v.post, v.has_gist, v.eval, v.watched, v.dropped, v.ranks]);
+      if (was && now && says(was) !== says(now)) {
+        if (!held && !viaPicked.has(selectedId)) via = defaultVia(now);
+        renderReader(now);
+      }
+    }
+    else if (!rankMode && !goingBack && history.state && history.state.watch) selectVideo(history.state.watch, true);
   }
 
   // -- whose grade counts ------------------------------------------------------
@@ -1196,6 +1300,13 @@
   const FRESH = 6;      // points for a video saved this month, half of it a year later, and so on
   const LEAN = 8;       // points a video's channel and tags can give or take together
   let shown = { draw: new Date().toDateString(), sunk: {}, lean: {} };
+  try { shown = JSON.parse(localStorage.getItem('rundown-shown')) || shown; } catch (e) { /* none kept */ }
+  let drawn = '';       // the draw the page is in
+  // The day turns at 5 in the morning (rundown/shown.py). Yesterday's order is not put up only to be swapped.
+  function drawIsTodays() {
+    const d = new Date(Date.now() - 5 * 3600e3);
+    return shown.draw.startsWith([d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-') + '.');
+  }
   let place = new Map();
   let wild = new Set();
 
@@ -1209,7 +1320,8 @@
   }
 
   function drawOrder() {
-    const seed = shown.draw + ' ', perChannel = {};
+    drawn = shown.draw;
+    const seed = drawn + ' ', perChannel = {};
     allVideos.forEach(v => { perChannel[v.channel] = (perChannel[v.channel] || 0) + 1; });
     const open = allVideos.filter(v => !v.watched && !v.dropped);
     const score = v => !userGrade(v) && isRead(v) && v.post.score != null ? v.post.score : GUESS_SCORE[effectiveGrade(v)] || GUESS_SCORE.B;
@@ -1245,11 +1357,15 @@
     place = new Map(out.map((v, i) => [v.id, i]));
   }
 
+  function setShown(j) {
+    shown = j;
+    try { localStorage.setItem('rundown-shown', JSON.stringify(j)); } catch (e) { /* storage blocked: asked for next time */ }
+  }
   async function loadShown() {
     try {
       const r = await apiFetch('/api/wl/shown');
       const j = r.ok ? await r.json() : null;
-      if (j && j.ok) shown = j;
+      if (j && j.ok) setShown(j);
     } catch (e) { /* the day alone still gives an order */ }
   }
   // Nothing on the page waits for this, and one lost note changes nothing.
@@ -1304,7 +1420,7 @@
 
   $('shuffleBtn').addEventListener('click', async () => {
     await sendPassed(); // what is on screen now sinks in the new draw
-    shown = await noteShown({ shuffle: true }) || Object.assign({}, shown, { draw: shown.draw + '+' });
+    setShown(await track(noteShown({ shuffle: true })) || Object.assign({}, shown, { draw: shown.draw + '+' }));
     drawOrder();
     renderBoard();
     window.scrollTo(0, 0);
@@ -1629,11 +1745,12 @@
     filtered = list;
     renderIndex = 0;
     const board = $('board');
+    const old = new Map(Array.from(board.children, el => [el.was, el]));
     board.className = 'sheet' + (rankedList() ? ' ranked' : '');
-    board.innerHTML = '';
+    board.replaceChildren();
     sightings.disconnect();
     inSight.forEach(clearTimeout);
-    do { renderBoardMore(); } while (renderIndex < depth && renderIndex < filtered.length);
+    do { renderBoardMore(old); } while (renderIndex < depth && renderIndex < filtered.length);
     if (keep) window.scrollTo(0, scrollY);
     listEl().scrollTop = listY; // Up next scrolls by itself on a laptop
 
@@ -1748,30 +1865,39 @@
       (s.out ? '<div class="strip" data-outlines hidden></div>' : '') + '</li>';
   }
 
-  function rowHTML(v, i) {
+  function rowHTML(v) {
     const cls = (v.watched ? ' done' : '') + (isGone(v) ? ' gone' : '') + (v.id === selectedId ? ' sel' : '');
     return '<li class="row' + cls + '" data-id="' + esc(v.id) + '">' +
-      '<span class="no" aria-hidden="true">' + (i + 1) + '</span>' +
-      '<span class="rth">' + (isGone(v) ? 'gone' : '<img loading="lazy" alt="" src="' + thumbUrl(v.id) + '">') +
-      tagsHTML(v) + seenHTML(v) + '</span>' + gradeBoxHTML(v, true) +
+      '<span class="no" aria-hidden="true"></span>' + // a CSS counter, so a card says the same wherever it stands
+      '<span class="rth">' + (isGone(v) ? 'gone' : '<img loading="lazy" decoding="async" alt="" src="' + thumbUrl(v.id) + '">') +
+      tagsHTML(v) + '</span>' + seenHTML(v) + gradeBoxHTML(v, true) +
       '<div class="rowbody"><button type="button" class="rowtitle">' + esc(v.title || v.id) + '</button><span class="rowmeta">' + rowMetaHTML(v) + '</span>' + foundHTML(v) + outHTML(v) + '</div>' + '</li>';
   }
 
-  function renderBoardMore() {
+  // old: what was on the page (its HTML -> the element). A card that comes out the same is used again, or its picture blinks.
+  function renderBoardMore(old) {
     if (renderIndex >= filtered.length) return;
     const start = renderIndex;
     const slice = filtered.slice(start, start + BATCH);
     renderIndex += slice.length;
-    const had = $('board').children.length;
-    $('board').insertAdjacentHTML('beforeend', slice.map((v, k) => sectionHTML(start + k) + rowHTML(v, start + k)).join(''));
-    Array.from($('board').children).slice(had).forEach(el => { if (el.dataset.id) sightings.observe(el); });
+    const made = document.createElement('ol');
+    $('board').append(...slice.flatMap((v, k) => [sectionHTML(start + k), rowHTML(v)]).filter(Boolean).map(html => {
+      let el = old && old.get(html);
+      if (!el) {
+        made.innerHTML = html;
+        el = made.firstElementChild;
+        el.was = html;
+      }
+      if (el.dataset.id) sightings.observe(el);
+      return el;
+    }));
     if (start) renderOutNote(); // more to take; renderBoard draws it for the first batch
   }
 
   function rowEl(id) { return Array.from($('board').children).find(el => el.dataset.id === id); }
   function refreshRow(id) {
     const v = byId(id), el = rowEl(id);
-    if (v && el) el.outerHTML = rowHTML(v, filtered.indexOf(v));
+    if (v && el) el.outerHTML = rowHTML(v);
   }
   function markSelected() {
     $('board').querySelectorAll('.row.sel').forEach(el => el.classList.remove('sel'));
@@ -3156,6 +3282,12 @@
     const h = $('readHead').offsetHeight;
     if (h) document.documentElement.style.setProperty('--under', h + 'px'); // the player takes what this leaves
   }).observe($('readHead'));
+  const PHONE_MQ = window.matchMedia('(max-width: 619px)');
+  function hintSearch() { $('search').placeholder = PHONE_MQ.matches && document.activeElement !== $('search') ? 'Search or paste' : 'Search, or paste a YouTube link'; }
+  PHONE_MQ.addEventListener('change', hintSearch);
+  $('search').addEventListener('focus', hintSearch);
+  $('search').addEventListener('blur', hintSearch);
+  hintSearch();
   MOBILE_MQ.addEventListener('change', () => { closeFilterPanel(); renderBoard({ keep: true }); revealRow(); });
   // The header wraps at some widths, and everything sized around it needs its height.
   new ResizeObserver(() => {
@@ -3303,10 +3435,20 @@
   });
 
   // -- init ------------------------------------------------------------------
+  document.addEventListener('touchstart', () => {}, { passive: true }); // iOS shows no :active without one
   Jobs.start({ box: $('jobs'), open: openJob });
   renderAxisRow();
   renderTabs();
-  loadData();
+  (async () => {
+    // An address that asks for a video (#v=, #rank=) means a new one: only the server's list is sure to have it.
+    const kept = /^#(v|rank)=/.test(location.hash) ? null : await keptList();
+    if (kept) {
+      if (!drawIsTodays()) await loadShown();
+      try { showList(kept.list, kept.tag); }
+      catch (e) { listTag = ''; } // kept by an older page, without something this one needs: the server's list replaces it
+    }
+    loadData();
+  })();
 })();
 </script>
 </body>
