@@ -332,7 +332,8 @@ Owner (2026-12-27): rank finished videos the way Arbiter does, on Enjoy, Learn a
 overall rank becomes a subset of the 3 elo scores automatically". Storage and maths: watch-later.md "Ranking".
 - One video at a time, its three questions in turn. The ladder shows up to 5 ranked videos, best at the top: tap a
   "Here" between two, or a video it ties with. A gap with more videos inside it asks again within them, so it always
-  lands exactly. The first video on an empty list is placed without a question.
+  lands exactly. **Nothing is saved without a tap**, the first video on an empty list included: placing it without
+  one gave it a grade and could queue it off Watch Later just for opening the screen.
 - A finished video waits until it has all three; "Finish" offers "Rank it" in the toast. "Skip for now" lasts for the
   visit, "Undo the last one" takes back the last tap, and while a question is narrowed "Back a step" widens it again.
   "Rank again" on the video's page asks all three anew; each old place stands until its new one is saved (`move`).

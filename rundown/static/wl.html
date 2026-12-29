@@ -1602,20 +1602,19 @@
       '<p>' + esc([v.channel, minutes(v) && minutes(v) + ' min', queue.length + ' to rank'].filter(Boolean).join(' · ')) + '</p>' +
       (v.post && v.post.expect ? '<p>' + esc(v.post.expect) + '</p>' : '') + '</div></div>' +
       '<div><div class="ranksteps">' + steps + '</div><h2>' + ask + '</h2>' +
-      '<p>' + (lo || hi < n ? 'Closer. Where among these?' : 'Best is at the top. Tap where it goes, or a video it ties with.') + '</p>' + failed +
+      '<p>' + (!n ? 'Nothing to compare with yet. Tap Here to start your list.' : lo || hi < n ? 'Closer. Where among these?' : 'Best is at the top. Tap where it goes, or a video it ties with.') + '</p>' + failed +
       '<div class="rankladder">' + ladder + '</div>' +
       '<div class="rankfoot"><button type="button" class="linkbtn" data-rank="later">' + (again ? 'Leave it as it was' : 'Skip for now') + '</button>' + back + '</div></div>';
-    if (!n && !rankError) placeRank(v, axis, {}, true); // the first one starts the list: nothing to ask
   }
 
-  async function placeRank(v, axis, where, first) {
+  async function placeRank(v, axis, where) {
     if (rankBusy) return;
     rankBusy = true;
     rankError = '';
     const move = !!rankRedo && rankRedo.id === v.id;
     try {
       applyStandings((await post('/api/wl/rank', Object.assign({ video_id: v.id, axis, move }, where))).standings);
-      if (!first) rankLast = { id: v.id, axis };
+      rankLast = { id: v.id, axis };
       if (move) { rankRedo.axes.shift(); if (!rankRedo.axes.length) rankRedo = null; }
     } catch (e) {
       rankError = "Couldn't save: " + e.message + '.';
