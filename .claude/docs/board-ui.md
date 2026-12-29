@@ -102,8 +102,9 @@ The phone reaches this computer over Tailscale, sometimes through a relay, so by
   small and raised beside its word (a floating badge covered it). The box there says "Search or paste"; while you type in it
   the tabs step aside (`.top:has(#search:focus)`). Nothing moved to the bottom.
 - Tabs: Done (`consumed`; its number is how many wait for "Remove" or "Keep there"), Topics (once videos have
-  topics), plus Backfill only while it has videos. Ranking is a mode of Done, opened by a button in Done's tools row
-  ("Rank (n)": how many finished videos still wait); the Done tab leaves it.
+  topics), plus Backfill only while it has videos. **Rank** is a tab too (owner, 2026-12-29: in the header, "like Arbiter's",
+  not tucked under Done), there once anything is finished, its number the finished videos still waiting; any other tab
+  leaves the screen.
 - One box for search and links. A YouTube link in it finds that video on any tab or filter, and offers
   "Summarize it" (queued on the spot), or "Get its transcript" (`/?url=&only=transcript`) once it has a summary.
 - **A pasted link goes at once** (owner, 2026-12-23: "there's nothing else to do with that paste"), here and on the
@@ -326,7 +327,7 @@ needed"). No YouTube button either: the player has its own link.
 Counted in days: `today`, `Nd` (<1wk), `Nw` (<5wk), `Nmo` (<1y), `Ny`. The 7/35/365 edges keep every
 bracket at 1 or more; calendar months gave "0mo", and a 12-month gate gives "0y".
 
-## Ranking (Done, "Rank (n)")
+## Ranking (the Rank tab)
 
 Owner (2026-12-27): rank finished videos the way Arbiter does, on Enjoy, Learn and Use, with no score to assign; "the
 overall rank becomes a subset of the 3 elo scores automatically". Storage and maths: watch-later.md "Ranking".

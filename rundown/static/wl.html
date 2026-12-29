@@ -575,7 +575,6 @@
     .top:has(#search:focus) .tabs { display: none; } /* the whole row to type in */
     .iconbtn { order: 3; margin: 0 -10px 0 -8px; }
     #matchCount:empty { display: none; }
-    #rankBtn { margin-right: auto; }
 
     .sheet { gap: 0; }
     :is(.sheet, .sheet.ranked) .row { grid-template: "th body g" auto "th body seen" 1fr / 144px minmax(0, 1fr) 36px; gap: 0 10px; padding: 8px 16px; border-radius: 0; }
@@ -637,7 +636,6 @@
       <span class="axis" id="wayRow" role="group" aria-label="Show only"><button type="button" class="toolbtn" data-way="read" aria-pressed="false">Read</button><button type="button" class="toolbtn" data-way="watch" aria-pressed="false">Watch</button></span>
       <span class="dim" id="matchCount" role="status"></span>
       <span id="axisRow"></span>
-      <button type="button" class="toolbtn" id="rankBtn" title="Say where finished videos go" hidden>Rank</button>
       <label class="sr" for="sortSelect">Sort</label>
       <select id="sortSelect"></select>
       <button type="button" class="toolbtn" id="shuffleBtn" aria-label="Shuffle" title="A new set now, instead of tomorrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c5 0 6 10 11 10H21M3 17h3.5c1.8 0 3-1.300 3.900-3M13.500 9.500C14.400 8 15.600 7 17.500 7H21M18 4l3 3-3 3M18 14l3 3-3 3"/></svg><span>Shuffle</span></button>
@@ -810,8 +808,8 @@
 
   // -- tabs --------------------------------------------------------------------
   // Each tab, and Read and Watch, narrows the same list and combines (AND) with search and filters.
-  // The feed has no tab: it is where the logo goes. Ranking is a mode of Done (it is about finished videos),
-  // opened from a button there. "Backfill" exists only while counts.backfill > 0.
+  // The feed has no tab: it is where the logo goes. Rank is a tab (owner, 2026-12-29: "like Arbiter's") that opens
+  // the ranking screen over Done, which it is about. "Backfill" exists only while counts.backfill > 0.
   // Done also answers for what was marked "not for me" and still waits on YouTube's Watch Later: one line above the
   // finished videos, and its own list behind "Show them" (never mixed in with them).
   const waiting = v => v.leaving === 'staged' || v.leaving === 'confirmed';
@@ -860,9 +858,9 @@
       '<button type="button" class="tab' + (active ? ' active' : '') + '" data-tab="' + key + '"' + (active ? ' aria-current="page"' : '') + '>' +
       label + (n ? '<span class="tab-n">' + n + '</span>' : '') + '</button>';
     const toAnswer = allVideos.reduce((n, v) => n + (v.leaving === 'staged' ? 1 : 0), 0);
-    let html = TABS.map(t => tabHTML(t.key, t.label, toAnswer, selectedPreset === t.key)).join('');
+    let html = TABS.map(t => tabHTML(t.key, t.label, toAnswer, !rankMode && selectedPreset === t.key)).join('');
     const waits = allVideos.reduce((n, v) => n + (toRank(v) ? 1 : 0), 0);
-    $('rankBtn').textContent = 'Rank' + (waits ? ' (' + waits + ')' : '');
+    if (allVideos.some(v => v.watched && !v.dropped)) html += tabHTML('rank', 'Rank', waits, rankMode);
     if (pages.length || allVideos.some(v => v.tags.length)) html += tabHTML('topics', 'Topics', 0, !rankMode && selectedPreset === 'topics');
     if (backfillN) html += tabHTML(BACKFILL_TAB.key, BACKFILL_TAB.label, backfillN, !rankMode && selectedPreset === BACKFILL_TAB.key);
     $('tabs').innerHTML = html;
@@ -872,17 +870,13 @@
     if (!btn) return;
     $('loadError').hidden = true;
     if (!leaveTopic()) closeReader();
+    if (btn.dataset.tab === 'rank') { openRank(); window.scrollTo(0, 0); return; }
     selectedPreset = btn.dataset.tab;
     localStorage.setItem('rundown-wl-preset', selectedPreset);
     ways.clear();
     setRankMode(false);
     window.scrollTo(0, 0);
     if (selectedPreset === 'consumed') loadData(); // the server knows which of them YouTube's list has
-  });
-  $('rankBtn').addEventListener('click', () => {
-    $('loadError').hidden = true;
-    setRankMode(true);
-    window.scrollTo(0, 0);
   });
 
   // -- data loading --------------------------------------------------------
@@ -1489,7 +1483,6 @@
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', String(on));
     });
-    $('rankBtn').hidden = !done;
     $('sortSelect').hidden = done;
     $('sortSelect').options[0].hidden = $('sortSelect').options[0].disabled = selectedPreset === 'topics';
     $('sortSelect').value = sortNow();
