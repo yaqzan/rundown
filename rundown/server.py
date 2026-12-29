@@ -24,8 +24,9 @@ Endpoints:
   POST /api/wl/queue       - add/remove a video from wl/gist-queue.json's pending queue
   GET/POST /api/wl/run     - a pasted link end to end: keep the transcript, write the summary; how it is going
   GET/POST /api/wl/sync, POST /api/wl/sync/due - new adds on Watch Later, read by the browser extension
-  POST /api/wl/rank             - put a finished video on one axis of your ranking (rundown/ranks.py)
-  POST /api/wl/unrank           - take it off again, to be placed anew
+  GET /api/wl/rank/next         - what to ask next: six videos to order, or one to place (rundown/ranks.py)
+  POST /api/wl/rank             - keep that answer
+  POST /api/wl/unrank           - take one answer back
                              (its places are merged into every /api/wl/list video)
 
 Security model: bind 127.0.0.1. With RUNDOWN_API_KEY set, the endpoints that do work
@@ -1021,16 +1022,19 @@ class _WlClearBody(BaseModel):
 
 
 class _WlRankBody(BaseModel):
-    video_id: str
     axis: str
-    after: str | None = None
+    key: str                                # the page's own name for this answer: a second send is refused
+    tiers: list[list[str]] | None = None
+    video_id: str | None = None
+    above: str | None = None
+    below: str | None = None
     level: str | None = None
-    move: bool = False
+    again: bool = False
 
 
 class _WlUnrankBody(BaseModel):
-    video_id: str
     axis: str
+    key: str
 
 
 @app.get("/wl")
@@ -1467,20 +1471,34 @@ def _wl_standings(ratings: dict) -> dict:
     return ranks.standings(ranks.load(_WL_ROOT), ranks.eligible(ratings, _wl_index()))
 
 
-@app.post("/api/wl/rank")
-def wl_rank(body: _WlRankBody):
-    """Put a finished video on one axis: level with `level`, right under `after`, or (neither) at the top. Answers
-    with where every ranked video now stands."""
+def _wl_rankable() -> tuple[dict, set[str]]:
     with _wl_ratings_lock:
         ratings = _wl_load_ratings()
-    vid = body.video_id
-    if body.axis not in ranks.AXES:
-        return JSONResponse({"ok": False, "error": "bad_axis", "message": "no such axis"}, status_code=400)
-    if vid not in ranks.eligible(ratings, _wl_index()):
-        return JSONResponse({"ok": False, "error": "not_finished", "message": "only a finished video can be ranked"},
-                            status_code=404)
+    return ratings, ranks.eligible(ratings, _wl_index())
+
+
+@app.get("/api/wl/rank/next")
+def wl_rank_next(want: str | None = None, skip: list[str] = Query([])):
+    ratings, ids = _wl_rankable()
+    saved = ranks.load(_WL_ROOT)
+    return {"ok": True, "ask": ranks.next_ask(saved, ids, want=want, skip=set(skip)),
+            "left": ranks.rounds_left(saved, ids), "standings": ranks.standings(saved, ids)}
+
+
+@app.post("/api/wl/rank")
+def wl_rank(body: _WlRankBody):
+    """Keep one answer: a round (`tiers`, best first), or one video placed (`video_id`, level with `level`, or
+    between `above` and `below`). Answers with where every ranked video now stands."""
+    ratings, ids = _wl_rankable()
+    if body.axis not in ranks.AXES or not body.key or (body.tiers is None) == (body.video_id is None):
+        return JSONResponse({"ok": False, "error": "bad_body", "message": "an axis, a key, and tiers or a video"},
+                            status_code=400)
     try:
-        ranks.place(_WL_ROOT, body.axis, vid, after=body.after, level=body.level, move=body.move)
+        if body.tiers is not None:
+            ranks.record_round(_WL_ROOT, body.axis, body.key, body.tiers, ids)
+        else:
+            ranks.place(_WL_ROOT, body.axis, body.key, body.video_id, ids, above=body.above, below=body.below,
+                        level=body.level, again=body.again)
     except ValueError as e:
         return JSONResponse({"ok": False, "error": "conflict", "message": str(e)}, status_code=409)
     return {"ok": True, "standings": _wl_standings(ratings)}
@@ -1488,12 +1506,12 @@ def wl_rank(body: _WlRankBody):
 
 @app.post("/api/wl/unrank")
 def wl_unrank(body: _WlUnrankBody):
-    if not _WL_VIDEO_ID_RE.match(body.video_id) or body.axis not in ranks.AXES:
-        return JSONResponse({"ok": False, "error": "bad_body", "message": "no such video or axis"}, status_code=400)
-    ranks.remove(_WL_ROOT, body.video_id, body.axis)
-    _wl_void_remove(body.video_id)
-    with _wl_ratings_lock:
-        ratings = _wl_load_ratings()
+    if body.axis not in ranks.AXES:
+        return JSONResponse({"ok": False, "error": "bad_body", "message": "no such axis"}, status_code=400)
+    ranks.undo(_WL_ROOT, body.axis, body.key)
+    ratings, ids = _wl_rankable()
+    for vid in ids & set(leaving.load(_WL_ROOT)):   # one that lost its place may have been said "Remove" for
+        _wl_void_remove(vid)
     return {"ok": True, "standings": _wl_standings(ratings)}
 
 

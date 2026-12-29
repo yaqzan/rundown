@@ -444,10 +444,37 @@
   .authbox { width: 100%; max-width: 360px; padding: 24px; border-radius: 14px; background: var(--raised); display: flex; flex-direction: column; gap: 12px; }
   .authbox input { height: 48px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 9px; background: var(--paper); }
 
-  /* -- ranking: the video being placed, beside the list it goes into -- */
-  .rank { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 620px); justify-content: center; align-items: start; gap: 32px; padding: 14px 28px 32px; }
+  /* -- ranking: six to order (Arbiter's screen), or one video to place among the ranked -- */
+  .rank { padding: 14px 28px 32px; }
   .rank h2 { margin: 0; font-size: 22px; line-height: 1.25; font-weight: 700; }
   .rank p { margin: 6px 0 0; color: var(--grey); font-size: 15px; }
+  .rankfoot { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 14px; }
+  .rankdone { text-align: center; padding: 40px 0; }
+
+  .rankhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 8px 24px; max-width: 1440px; margin: 0 auto 16px; }
+  .rankhead .rankfoot { margin: 0; }
+  .rankround { display: grid; grid-template-columns: 340px minmax(0, 1fr); align-items: start; gap: 24px; max-width: 1440px; margin: 0 auto; }
+  .rankrail h3 { display: flex; justify-content: space-between; margin: 0; font-size: 17px; }
+  .rankrail h3 span { color: var(--grey); font-size: 15px; font-weight: 400; }
+  .rankrail ol { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .rankrail li { display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: center; gap: 8px; padding: 5px 6px; border: 2px solid transparent; border-radius: 10px; background: var(--paper); }
+  .rankrail li.drop-above { border-top-color: var(--red); }
+  .rankrail li.drop-below { border-bottom-color: var(--red); }
+  .rankrail li.drop-tie { border-color: var(--red); }
+  .rankrail .no { display: block; grid-area: auto; }
+  .rankchip { display: flex; align-items: center; gap: 10px; min-width: 0; cursor: grab; font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; }
+  .rankchip + .rankchip { margin-top: 6px; }
+  .rankchip img { flex: none; width: 64px; aspect-ratio: 16/9; object-fit: cover; border-radius: 6px; pointer-events: none; }
+  .rankrail .btns { display: flex; flex-wrap: wrap; gap: 6px; }
+  .rankrail .btns button { max-width: 100%; min-height: 40px; height: auto; padding: 6px 14px; }
+  .rankpool { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .rankcard { display: flex; flex-direction: column; gap: 6px; padding: 0 0 10px; border: 1.5px solid transparent; border-radius: 12px; background: var(--paper); overflow: hidden; text-align: left; }
+  .rankcard:hover { border-color: var(--ink); }
+  .rankcard img { width: 100%; aspect-ratio: 16/9; object-fit: cover; pointer-events: none; }
+  .rankcard span { padding: 0 10px; font-size: 15px; line-height: 1.3; font-weight: 600; overflow-wrap: anywhere; }
+  .rankcard small { padding: 0 10px; color: var(--grey); font-size: 14px; }
+
+  .rankplace { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 620px); justify-content: center; align-items: start; gap: 32px; }
   .ranksubject { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 10px; }
   .ranksubject img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 12px; }
   .ranksubject strong { display: block; font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; }
@@ -461,8 +488,6 @@
   .rankrung small { display: block; color: var(--grey); font-size: 14px; font-weight: 400; }
   .rankgap { min-height: 44px; margin: 4px 0; border: 1px dashed var(--edge); border-radius: 10px; background: none; color: var(--grey); font-size: 15px; }
   .rankrung:hover, .rankgap:hover { border-color: var(--ink); color: var(--ink); }
-  .rankfoot { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 14px; }
-  .rankdone { grid-column: 1 / -1; text-align: center; padding: 40px 0; }
 
   body.ranking .split { display: none; }
 
@@ -555,7 +580,12 @@
     .chip { min-height: 44px; }
     .toast { left: 12px; right: 12px; top: calc(64px + env(safe-area-inset-top)); transform: translateY(-12px); justify-content: space-between; }
     .toast.show { transform: none; }
-    .rank { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 12px 16px; }
+    .rank { padding: 12px 16px; }
+    .rankround, .rankplace { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .rankpool { order: -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } /* above the order, so placing one doesn't shove the rest down */
+    .rankcard { gap: 4px; padding-bottom: 8px; }
+    .rankcard span { padding: 0 8px; font-size: 14px; }
+    .rankcard small { display: none; }
     .ranksubject { position: static; flex-direction: row; align-items: center; }
     .ranksubject img { width: 40%; max-width: 200px; }
     .ranksubject p { display: none; }
@@ -1526,22 +1556,30 @@
   });
 
   // -- ranking (rundown/ranks.py) -----------------------------------------------------
-  // Nobody scores a video (owner, 2026-12-27): it is put among the ones already ranked, once each for Enjoy, Learn
-  // and Use. Finished videos wait here until they have all three; the overall place and the grade follow.
-  const AXES = [['enjoyment', 'How much did you enjoy it?'], ['interest', 'How much did you learn?'], ['utility', 'How useful is it to you?']];
-  const RUNGS = 5;          // ranked videos shown at once
+  // Nobody scores a video (owner, 2026-12-27). A backlog is ordered six at a time, as in Arbiter (owner, 2026-12-29:
+  // one at a time was "a really slow sorting method"); a video finished later is placed among the ranked ones. The
+  // server picks what to ask and works out every score.
+  const AXES = [['enjoyment', 'Which did you enjoy most?', 'How much did you enjoy it?'], ['interest', 'Which taught you most?', 'How much did you learn?'],
+    ['utility', 'Which is most useful to you?', 'How useful is it to you?']];
+  const RUNGS = 5;          // ranked videos shown at once while placing one
   let rankMode = false;
-  let rankId = null;        // the video being placed
-  let rankSpan = null;      // { axis, lo, hi, back }: the stretch of that list it is known to belong in
+  let rankAsk = null;       // the question on screen: { axis, ids: [six] } or { axis, place: id }
+  let rankLeft = 0;         // rounds still to do, about
+  let rankOrder = [];       // the round so far, best first: [[id], [id, id]]
+  let rankGroup = false;    // a run of tie-clicks is open at the end of it
+  let rankTie = false;      // "Tie next": the next tap joins the last one
+  let rankSpan = null;      // placing: { lo, hi, back }, the stretch of the list it is known to belong in
   let rankRedo = null;      // { id, axes }: "Rank again", the axes still to be asked; old places stand meanwhile
-  let rankLast = null;      // { id, axis }: what Undo takes back
-  let rankBusy = false;     // one save at a time: a second tap must not go up
+  let rankWant = null;      // the video "Rank it" was pressed for
+  let rankSaved = [];       // answers saved this visit, newest last: what Undo takes back
+  let rankBusy = false;     // one save at a time, and no taps until the next question is here
   let rankError = '';
   let rankDirty = false;    // ranked since the list was loaded: grades and Watch Later have moved
-  const rankLater = new Set(); // skipped until the next visit
+  let rankAsked = 0;        // only the newest question may land
+  const rankSkip = new Set(); // put off until the next visit
 
   const spotsOf = v => v.ranks || {};
-  const isRanked = v => AXES.every(([a]) => spotsOf(v)[a]);
+  const isRanked = v => v.overall != null; // it has had its rounds on all three
   const toRank = v => !!v.watched && !v.dropped && !isRanked(v);
 
   // One axis as a list, best first, ties side by side.
@@ -1551,27 +1589,74 @@
     return [...at.keys()].sort((a, b) => a - b).map(k => at.get(k));
   }
   function applyStandings(found) {
-    rankDirty = true;
     allVideos.forEach(v => { const s = found[v.id]; v.ranks = s ? s.axes : {}; v.overall = s ? s.overall : null; });
   }
 
+  async function askRank() {
+    const mine = ++rankAsked;
+    rankBusy = true;
+    rankAsk = rankSpan = null;
+    rankOrder = [];
+    rankGroup = rankTie = false;
+    if (rankRedo) rankAsk = { axis: rankRedo.axes[0], place: rankRedo.id };
+    else {
+      renderRank();
+      try {
+        const q = new URLSearchParams(rankWant ? { want: rankWant } : {});
+        rankSkip.forEach(id => q.append('skip', id));
+        const j = await (await apiFetch('/api/wl/rank/next?' + q)).json();
+        if (mine !== rankAsked) return;
+        if (!j.ok) throw new Error(j.message || 'the server said no');
+        applyStandings(j.standings);
+        rankAsk = j.ask;
+        rankLeft = j.left;
+      } catch (e) {
+        if (mine !== rankAsked) return;
+        rankError = "Couldn't get the next ones: " + e.message + '.';
+      }
+    }
+    rankBusy = false;
+    renderTabs();
+    if (rankMode) renderRank();
+  }
+
   function renderRank() {
-    const box = $('rankStudio');
-    const queue = allVideos.filter(v => toRank(v) && !rankLater.has(v.id));
-    const again = rankRedo && byId(rankRedo.id);
-    let v = again || queue.find(x => x.id === rankId);
-    if (!v) v = queue[0];
-    if ((v ? v.id : null) !== rankId) { rankId = v ? v.id : null; rankSpan = null; }
-    const undo = rankLast ? '<button type="button" class="linkbtn" data-rank="undo">Undo the last one</button>' : '';
+    const box = $('rankStudio'), ask = rankAsk;
+    const undo = rankSaved.length ? '<button type="button" class="linkbtn" data-rank="undo">Undo the last one</button>' : '';
     const failed = rankError ? '<p class="status" role="alert">' + esc(rankError) + '</p>' : '';
-    if (!v) {
-      box.innerHTML = '<div class="rankdone">' + failed + '<p>' + (rankLater.size ? 'The ones you skipped come back next time.'
-        : allVideos.some(isRanked) ? 'Everything you have finished is ranked.' : 'Nothing to rank yet. A video waits here once you finish it.') + '</p>' + undo + '</div>';
+    const known = ask && (ask.ids ? ask.ids.every(byId) : byId(ask.place));
+    if (!known) {
+      box.innerHTML = '<div class="rankdone">' + failed + '<p>' + (rankBusy ? 'Loading…' : rankError ? '' : rankSkip.size ? 'The ones you skipped come back next time.'
+        : allVideos.some(isRanked) ? 'Everything you have finished is ranked.' : 'Nothing to rank yet. It takes two finished videos.') + '</p>' +
+        (rankBusy ? '' : undo) + '</div>';
       return;
     }
-    const [axis, ask] = AXES.find(([a]) => again ? a === rankRedo.axes[0] : !spotsOf(v)[a]);
+    const [, which, much] = AXES.find(([a]) => a === ask.axis);
+    if (ask.ids) renderRound(box, ask, which, failed, undo);
+    else renderPlace(box, byId(ask.place), ask.axis, much, failed, undo);
+  }
+
+  const clipName = text => text.length > 30 ? text.slice(0, 28).trim() + '…' : text;
+  function renderRound(box, ask, question, failed, undo) {
+    const placed = rankOrder.flat(), img = id => '<img alt="" draggable="false" src="' + thumbUrl(id) + '">';
+    const named = id => esc(byId(id).title || id);
+    const rows = rankOrder.map((tier, i) => '<li data-row="' + i + '"><span class="no">' + (i + 1) + '</span><div>' +
+      tier.map(id => '<span class="rankchip" draggable="true" data-chip="' + esc(id) + '">' + img(id) + '<span>' + named(id) + '</span></span>').join('') + '</div></li>').join('');
+    const last = placed.length ? rankOrder[rankOrder.length - 1].slice(-1)[0] : null;
+    const actions = last ? '<div class="btns">' + (placed.length < ask.ids.length ? '<button type="button" class="toolbtn' + (rankTie ? ' on' : '') + '" data-rank="tie" aria-pressed="' + rankTie + '">Tie next with ' +
+      esc(clipName(byId(last).title || last)) + '</button>' : '') + '<button type="button" class="toolbtn" data-rank="takeback">Take back</button></div>' : '';
+    const cards = ask.ids.filter(id => !placed.includes(id)).map(id => '<button type="button" class="rankcard" draggable="true" data-card="' + esc(id) + '">' + img(id) +
+      '<span>' + named(id) + '</span><small>' + esc([byId(id).channel, minutes(byId(id)) && minutes(byId(id)) + ' min'].filter(Boolean).join(' · ')) + '</small></button>').join('');
+    box.innerHTML = '<div class="rankhead"><div><h2>' + question + '</h2><p>Click them best first. ' + (rankLeft > 1 ? 'About ' + rankLeft + ' rounds left.' : 'Last round or so.') + '</p>' + failed + '</div>' +
+      // six or fewer finished: there are no others to give instead
+      '<div class="rankfoot">' + (allVideos.filter(v => v.watched && !v.dropped).length > 6 ? '<button type="button" class="linkbtn" data-rank="skip">Skip these</button>' : '') + undo + '</div></div>' +
+      '<div class="rankround"><aside class="rankrail"><h3>Best first <span role="status">' + (rankBusy ? 'Saving…' : placed.length + ' of ' + ask.ids.length) + '</span></h3>' +
+      '<ol>' + rows + '</ol>' + actions + '</aside><div class="rankpool">' + cards + '</div></div>';
+  }
+
+  function renderPlace(box, v, axis, question, failed, undo) {
     const tiers = rankTiers(axis, v.id), n = tiers.length;
-    if (!rankSpan || rankSpan.axis !== axis || rankSpan.hi > n) rankSpan = { axis, lo: 0, hi: n };
+    if (!rankSpan || rankSpan.hi > n) rankSpan = { lo: 0, hi: n };
     const { lo, hi } = rankSpan, shown = Math.min(RUNGS, hi - lo);
     // The videos on screen, by place in the list: an even spread of the stretch, between the two that bound it.
     const points = [lo - 1];
@@ -1589,66 +1674,149 @@
       if (i < points.length - 1) ladder += '<button type="button" class="rankgap" data-lo="' + (p + 1) + '" data-hi="' + points[i + 1] + '">Here</button>';
     });
     const steps = AXES.map(([a]) => '<span' + (a === axis ? ' class="on" aria-current="step"' : '') + '>' + EIU_WORD[a] + '</span>').join('');
-    // Narrowed, the way back is a step out: "Undo" there would take back the video before.
+    // Narrowed, the way back is a step out: "Undo" there would take back the answer before.
     const back = rankSpan.back ? '<button type="button" class="linkbtn" data-rank="back">Back a step</button>' : undo;
-    box.innerHTML = '<div class="ranksubject"><img alt="" src="' + thumbUrl(v.id) + '"><div><strong>' + esc(v.title || v.id) + '</strong>' +
-      '<p>' + esc([v.channel, minutes(v) && minutes(v) + ' min', queue.length + ' to rank'].filter(Boolean).join(' · ')) + '</p>' +
+    box.innerHTML = '<div class="rankplace"><div class="ranksubject"><img alt="" src="' + thumbUrl(v.id) + '"><div><strong>' + esc(v.title || v.id) + '</strong>' +
+      '<p>' + esc([v.channel, minutes(v) && minutes(v) + ' min'].filter(Boolean).join(' · ')) + '</p>' +
       (v.post && v.post.expect ? '<p>' + esc(v.post.expect) + '</p>' : '') + '</div></div>' +
-      '<div><div class="ranksteps">' + steps + '</div><h2>' + ask + '</h2>' +
-      '<p>' + (!n ? 'Nothing to compare with yet. Tap Here to start your list.' : lo || hi < n ? 'Closer. Where among these?' : 'Best is at the top. Tap where it goes, or a video it ties with.') + '</p>' + failed +
+      '<div><div class="ranksteps">' + steps + '</div><h2>' + question + '</h2>' +
+      '<p>' + (lo || hi < n ? 'Closer. Where among these?' : 'Best is at the top. Tap where it goes, or a video it ties with.') + '</p>' + failed +
       '<div class="rankladder">' + ladder + '</div>' +
-      '<div class="rankfoot"><button type="button" class="linkbtn" data-rank="later">' + (again ? 'Leave it as it was' : 'Skip for now') + '</button>' + back + '</div></div>';
+      '<div class="rankfoot"><button type="button" class="linkbtn" data-rank="skip">' + (rankRedo ? 'Leave it as it was' : 'Skip for now') + '</button>' + back + '</div></div></div>';
   }
 
-  async function placeRank(v, axis, where) {
+  // A tap puts it next in line. A tie tap joins the run of ties under way, or starts one (Arbiter's rule).
+  function rankPick(id, tied) {
+    if (rankBusy || rankOrder.flat().includes(id)) return;
+    const last = rankOrder[rankOrder.length - 1];
+    if (last && (rankTie || (tied && rankGroup))) { last.push(id); rankGroup = rankGroup && !rankTie; }
+    else { rankOrder.push([id]); rankGroup = tied; }
+    rankTie = false;
+    rankMoved();
+  }
+  // Dragged: into tier `at` (a tie), or in as a tier of its own before it.
+  function rankDrop(id, at, tie) {
+    if (rankBusy || !rankAsk || !rankAsk.ids || !rankAsk.ids.includes(id)) return;
+    const tiers = rankOrder.map(t => t.filter(x => x !== id));
+    if (tie && tiers[at]) tiers[at].push(id); else tiers.splice(at, 0, [id]);
+    rankOrder = tiers.filter(t => t.length);
+    rankGroup = rankTie = false;
+    rankMoved();
+  }
+  function rankTakeBack() {
+    if (rankBusy || !rankOrder.length) return;
+    rankOrder[rankOrder.length - 1].pop();
+    if (!rankOrder[rankOrder.length - 1].length) { rankOrder.pop(); rankGroup = false; }
+    rankTie = false;
+    renderRank();
+  }
+  // Sent by the tap that places the last one, never by a redraw: a redraw would send a round twice.
+  function rankMoved() {
+    if (rankOrder.flat().length === rankAsk.ids.length) saveRank({ tiers: rankOrder });
+    else renderRank();
+  }
+
+  async function saveRank(body) {
     if (rankBusy) return;
     rankBusy = true;
     rankError = '';
-    const move = !!rankRedo && rankRedo.id === v.id;
+    const axis = rankAsk.axis, key = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    renderRank();
     try {
-      applyStandings((await post('/api/wl/rank', Object.assign({ video_id: v.id, axis, move }, where))).standings);
-      rankLast = { id: v.id, axis };
-      if (move) { rankRedo.axes.shift(); if (!rankRedo.axes.length) rankRedo = null; }
+      applyStandings((await post('/api/wl/rank', Object.assign({ axis, key }, body))).standings);
+      rankDirty = true;
+      rankSaved.push({ axis, key, id: body.video_id, again: body.again });
+      if (body.again && rankRedo) { rankRedo.axes.shift(); if (!rankRedo.axes.length) rankRedo = null; }
     } catch (e) {
       rankError = "Couldn't save: " + e.message + '.';
       await loadData(); // this page may have fallen behind
     }
-    rankBusy = false;
-    rankSpan = null;
-    renderTabs();
-    if (rankMode) renderRank();
+    if (rankMode) askRank();
   }
 
   async function undoRank() {
-    const last = rankLast;
+    const last = rankSaved[rankSaved.length - 1];
     if (!last || rankBusy) return;
     rankBusy = true;
     rankError = '';
     try {
-      applyStandings((await post('/api/wl/unrank', { video_id: last.id, axis: last.axis })).standings);
-      rankLast = rankSpan = null;
-      rankId = last.id;
-      rankLater.delete(last.id);
-      if (rankRedo && rankRedo.id === last.id) rankRedo.axes.unshift(last.axis);
+      applyStandings((await post('/api/wl/unrank', { axis: last.axis, key: last.key })).standings);
+      rankSaved.pop();
+      rankDirty = true;
+      if (last.again) {
+        if (!rankRedo || rankRedo.id !== last.id) rankRedo = { id: last.id, axes: [] };
+        rankRedo.axes.unshift(last.axis);
+      }
     } catch (e) { rankError = "Couldn't undo it: " + e.message + '.'; }
-    rankBusy = false;
-    renderTabs();
-    if (rankMode) renderRank();
+    if (rankMode) askRank();
+  }
+
+  // "Skip these" asks for another six; skipping a video being placed puts it off.
+  function rankSkipNow() {
+    if (rankBusy || !rankAsk) return;
+    if (rankRedo) rankRedo = null;
+    else if (rankAsk.place) rankSkip.add(rankAsk.place);
+    rankWant = null;
+    rankError = '';
+    askRank();
   }
 
   $('rankStudio').addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b || rankBusy || e.detail > 1) return; // a double click's second half would answer the next question
-    if (b.dataset.rank === 'undo') { undoRank(); return; }
-    const v = byId(rankId);
-    if (!v || !rankSpan) return;
-    if (b.dataset.rank === 'later') { if (rankRedo) rankRedo = null; else rankLater.add(v.id); rankSpan = null; rankError = ''; renderRank(); return; }
-    if (b.dataset.rank === 'back') { rankSpan = rankSpan.back; renderRank(); return; }
-    const axis = rankSpan.axis, tiers = rankTiers(axis, v.id);
-    if (b.dataset.tie != null) { placeRank(v, axis, { level: tiers[+b.dataset.tie][0].id }); return; }
-    const lo = +b.dataset.lo, hi = +b.dataset.hi;
-    if (lo < hi) { rankSpan = { axis, lo, hi, back: rankSpan }; renderRank(); return; } // videos in between: ask again, closer
-    placeRank(v, axis, { after: lo ? tiers[lo - 1][0].id : null });
+    if (b.dataset.card) { rankPick(b.dataset.card, e.shiftKey || e.ctrlKey || e.metaKey); return; }
+    const what = b.dataset.rank;
+    if (what === 'undo') undoRank();
+    else if (what === 'skip') rankSkipNow();
+    else if (what === 'takeback') rankTakeBack();
+    else if (what === 'tie') { rankTie = !rankTie; renderRank(); }
+    else if (what === 'back') { rankSpan = rankSpan.back; renderRank(); }
+    else if (rankAsk && rankAsk.place) {
+      const tiers = rankTiers(rankAsk.axis, rankAsk.place), video_id = rankAsk.place, again = !!rankRedo;
+      if (b.dataset.tie != null) { saveRank({ video_id, level: tiers[+b.dataset.tie][0].id, again }); return; }
+      const lo = +b.dataset.lo, hi = +b.dataset.hi;
+      if (lo < hi) { rankSpan = { lo, hi, back: rankSpan }; renderRank(); return; } // videos in between: ask again, closer
+      // both neighbours as shown: the server's order without this one can differ, and that was never said
+      saveRank({ video_id, above: lo ? tiers[lo - 1][0].id : null, below: lo < tiers.length ? tiers[lo][0].id : null, again });
+    }
+  });
+
+  // Dragging is for the mouse: the middle of a row is a tie with it, its top or bottom edge a place above or below.
+  function rankAim(e) {
+    const row = e.target.closest('[data-row]');
+    if (!row) return { row: null, at: rankOrder.length, tie: false };
+    const box = row.getBoundingClientRect(), down = (e.clientY - box.top) / box.height, at = +row.dataset.row;
+    return down < .3 ? { row, at, tie: false, mark: 'drop-above' } : down > .7 ? { row, at: at + 1, tie: false, mark: 'drop-below' } : { row, at, tie: true, mark: 'drop-tie' };
+  }
+  const rankUnmark = () => $('rankStudio').querySelectorAll('li[data-row]').forEach(li => li.classList.remove('drop-above', 'drop-below', 'drop-tie'));
+  $('rankStudio').addEventListener('dragstart', e => {
+    const item = e.target.closest('[data-card], [data-chip]');
+    if (!item) return;
+    e.dataTransfer.setData('text/plain', item.dataset.card || item.dataset.chip);
+    e.dataTransfer.effectAllowed = 'move';
+  });
+  $('rankStudio').addEventListener('dragover', e => {
+    if (!e.target.closest('.rankrail')) return;
+    e.preventDefault();
+    rankUnmark();
+    const aim = rankAim(e);
+    if (aim.row) aim.row.classList.add(aim.mark);
+  });
+  $('rankStudio').addEventListener('dragend', rankUnmark);
+  $('rankStudio').addEventListener('drop', e => {
+    if (!e.target.closest('.rankrail')) return;
+    e.preventDefault();
+    const aim = rankAim(e);
+    rankUnmark();
+    rankDrop(e.dataTransfer.getData('text/plain'), aim.at, aim.tie);
+  });
+
+  document.addEventListener('keydown', e => {
+    if (!rankMode || e.ctrlKey || e.metaKey || e.altKey || e.repeat || /^(input|textarea|select)$/i.test(e.target.tagName)) return;
+    const key = e.key.toLowerCase();
+    if (key === 'backspace') { e.preventDefault(); rankTakeBack(); }
+    else if (key === 's') rankSkipNow();
+    else if (key === 'z') undoRank();
   });
 
   async function setRankMode(on, id, again) {
@@ -1657,20 +1825,20 @@
     showLetGo = false;
     if (on) {
       closeReader();
-      rankId = id || null;
+      rankWant = id || null;
       rankRedo = again ? { id, axes: AXES.map(([a]) => a) } : null;
-      rankSpan = rankLast = null;
+      rankAsk = null;
+      rankSaved = [];
       rankError = '';
-      rankLater.clear();
-      rankBusy = true; // no taps until the list is as the server has it: another device may have ranked some
-    }
+      rankSkip.clear();
+      rankBusy = true;
+    } else rankAsked++; // a question still on its way is for a screen that has closed
     renderTabs();
     renderAxisRow();
     renderBoard();
     if (on) {
       await loadData();
-      rankBusy = false;
-      if (rankMode) renderRank();
+      if (rankMode) askRank();
     } else if (was && rankDirty) {
       rankDirty = false;
       loadData();

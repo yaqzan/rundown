@@ -260,18 +260,22 @@ Which video said what comes from the reading, never from the joining step.
 
 ## Ranking (`rundown/ranks.py`)
 
-Replaces the Compare mode and its Bradley-Terry scorer (never used: no round was recorded) and hand scoring (owner,
-2026-12-27). In git history before that date if wanted.
-- `wl/ranks.json`: one list per axis (`enjoyment`, `interest` = Learn, `utility` = Use), best first, ties side by side.
-  **The list is the ranking**: nothing is fitted, so a video sits where it was put. A fit is for reconciling many noisy
-  rounds; here one person places each video once, and a fit would move it off that spot.
-- Worked out on every read, never stored: a score per axis (800-1200 by how far down the list), the overall score (mean
-  of the three) and, from the overall place among videos ranked on all three, the grade (same shares as Claude's).
-- `ranks.graded()` lays that grade over ratings.json for the board and Watch Later (`leaving`, so ranked = reviewed and
-  queued to come off the list). ratings.json is never written with it; hand grades stand until a video is ranked.
-  Scripts that read ratings.json directly see only what was said by hand.
-- `POST /api/wl/rank` (`after`, `level` or neither; `move` for "Rank again") and `/api/wl/unrank`; tests `tests/test_ranks.py`.
-- A grade from the ranking is not logged for "For you": it moves as other videos are ranked.
+Arbiter's model (its `ranking-scoring-design.md`), on three axes of your finished videos. Replaced hand scoring (owner,
+2026-12-27).
+- `wl/ranks.json`: per axis (`enjoyment`, `interest` = Learn, `utility` = Use) a list of answers: a round (`tiers`,
+  best first) or one placement (`placed`, the two neighbour `pairs`, `seed`). **What was said is stored; scores are
+  refit from all of it on every read** (`rundown/recelo.py`, Bradley-Terry / Plackett-Luce; read its docstring).
+- A round is never scored as duels. A placement keeps only the neighbours (the rest came from the scores) and starts
+  midway between them (`seed`), or the flat prior would pull it off the spot. The fit moves the neighbours too, so a
+  placed video is under the one and over the other, not always right beside them.
+- `ROUNDS = 2`: each video is in two rounds per axis before it counts as ranked (Arbiter asks 4). Simulated on 18
+  videos: 6 rounds an axis, about 1.2 places off; 4 rounds each, 12 an axis, 0.5 off.
+- Overall = mean of the three scores; the grade is its place among ranked videos, on the same shares as Claude's.
+  `ranks.graded()` lays it over ratings.json for the board and Watch Later (`leaving`: ranked = reviewed, so queued to
+  come off the list). ratings.json is never written with it; hand grades stand until a video is ranked. Scripts that
+  read ratings.json directly see only what was said by hand.
+- Not logged for "For you": a grade moves as other videos are ranked.
+- Tests: `tests/test_ranks.py`, `tests/test_recelo.py`.
 
 ## Rec-curve plan (staged)
 

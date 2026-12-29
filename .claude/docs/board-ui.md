@@ -330,17 +330,22 @@ bracket at 1 or more; calendar months gave "0mo", and a 12-month gate gives "0y"
 ## Ranking (the Rank tab)
 
 Owner (2026-12-27): rank finished videos the way Arbiter does, on Enjoy, Learn and Use, with no score to assign; "the
-overall rank becomes a subset of the 3 elo scores automatically". Storage and maths: watch-later.md "Ranking".
-- One video at a time, its three questions in turn. The ladder shows up to 5 ranked videos, best at the top: tap a
-  "Here" between two, or a video it ties with. A gap with more videos inside it asks again within them, so it always
-  lands exactly. **Nothing is saved without a tap**, the first video on an empty list included: placing it without
-  one gave it a grade and could queue it off Watch Later just for opening the screen.
-- A finished video waits until it has all three; "Finish" offers "Rank it" in the toast. "Skip for now" lasts for the
-  visit, "Undo the last one" takes back the last tap, and while a question is narrowed "Back a step" widens it again.
-  "Rank again" on the video's page asks all three anew; each old place stands until its new one is saved (`move`).
-- One save at a time (`rankBusy`), and the server refuses a video already on that axis: a second tap records nothing.
-  On entering, taps wait for a fresh list (another device may have ranked some). Grades and Watch Later move on the
-  board when you leave the screen (`rankDirty`).
+overall rank becomes a subset of the 3 elo scores automatically". Then (2026-12-29), on placing every video by
+itself: "a really slow sorting method, what we need to do is do 6 at a time ... look at how arbiter does it".
+Storage and maths: watch-later.md "Ranking". The screen is Arbiter's `RankPage.tsx`: change them knowing that.
+- **A backlog is rounds of six**, one axis at a time: click them best first; Shift-click or "Tie next with ..." for a
+  tie; drag into the order (middle of a row ties, its edges place above or below; mouse only); "Take back"; "Skip
+  these"; "Undo the last one". Keys: Backspace, S, Z. Saved by the tap that places the last one.
+  On the phone the cards sit above the order, so placing one doesn't shove the rest down.
+- **A video finished later is placed by itself**, its three questions in turn: up to 5 ranked videos, best at the top,
+  tap a "Here" between two, or one it ties with. A gap with more videos inside asks again within them ("Back a step").
+  Six or more newly finished at once get rounds.
+- The server picks each question (`GET /api/wl/rank/next`); the page draws it. One save at a time and no taps until
+  the next question is there (`rankBusy`); each answer has a `key`, so a second send is refused. Redraws never send.
+- **Nothing is saved without a tap**: a grade can queue a video off Watch Later.
+- "Rank it" (toast after Finish, and the video's page) asks about that video first. "Rank again" there places it
+  anew on all three; each old place stands until its new one is saved. Grades and Watch Later move on the board when
+  you leave the screen (`rankDirty`).
 - Done's Overall / Enjoy / Learn / Use sort by your places; the last three are a numbered single column.
 
 ## Server surface (rundown/server.py)

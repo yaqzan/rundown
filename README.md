@@ -58,8 +58,9 @@ The transcript tool works on its own too, with no Claude and no setup beyond the
 
 The front page is a feed, best first. Click a video and it opens with the player, its gist and, at the
 end, your review: nothing is sent while you fill it in; it saves at Finish, or when you leave the video. Dashed grades are guesses made before reading, solid ones are Claude's
-after reading, and a ring means it is yours, which always wins. You never score a finished video: you say where it
-goes among the ones before, once for how much you enjoyed it, learned from it and can use it, and your grade follows.
+after reading, and a ring means it is yours, which always wins. You never score a finished video: you put six in
+order, once for how much you enjoyed them, learned from them and can use them, and your grades follow. A video you
+finish later is slotted in among them.
 
 The list is shuffled once a day, best videos most often, and what you pass over sinks. Paste a YouTube link in the search box and it
 opens that video, or queues it: it is summarized in the background while you carry on.
