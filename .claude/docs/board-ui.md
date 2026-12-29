@@ -333,15 +333,18 @@ Owner (2026-12-27): rank finished videos the way Arbiter does, on Enjoy, Learn a
 overall rank becomes a subset of the 3 elo scores automatically". Then (2026-12-29), on placing every video by
 itself: "a really slow sorting method, what we need to do is do 6 at a time ... look at how arbiter does it".
 Storage and maths: watch-later.md "Ranking". The screen is Arbiter's `RankPage.tsx`: change them knowing that.
-- **A backlog is rounds of six**, one axis at a time: click them best first; Shift-click or "Tie next with ..." for a
-  tie; drag into the order (middle of a row ties, its edges place above or below; mouse only); "Take back"; "Skip
-  these"; "Undo the last one". Keys: Backspace, S, Z. Saved by the tap that places the last one.
-  On the phone the cards sit above the order, so placing one doesn't shove the rest down.
+- **A backlog is rounds of six**, one axis at a time: **a row of six dragged into order, best first, then Submit**
+  (owner, 2026-12-29, in place of Arbiter's clicking one by one). On the phone the row stands up, all six on one screen.
+  "=" on the seam between two ties them; dragging a card drops its ties. "Skip these", "Undo the last one"; keys S, Z.
+  **Only Submit saves.** A save that fails keeps the order on screen and Submit sends it again under the same `key`.
+  Taps within half a second of a new question are ignored (iOS counts both taps of a double tap as first ones).
+  Dragging is pointer events (mouse and finger): the other cards move, never the one in hand,
+  and a redraw waits while it is held (`rankDrag`).
 - **A video finished later is placed by itself**, its three questions in turn: up to 5 ranked videos, best at the top,
   tap a "Here" between two, or one it ties with. A gap with more videos inside asks again within them ("Back a step").
   Six or more newly finished at once get rounds.
 - The server picks each question (`GET /api/wl/rank/next`); the page draws it. One save at a time and no taps until
-  the next question is there (`rankBusy`); each answer has a `key`, so a second send is refused. Redraws never send.
+  the next question is there (`rankBusy`); each answer has a `key`, so a second send is refused.
 - **Nothing is saved without a tap**: a grade can queue a video off Watch Later.
 - "Rank it" (toast after Finish, and the video's page) asks about that video first. "Rank again" there places it
   anew on all three; each old place stands until its new one is saved. Grades and Watch Later move on the board when

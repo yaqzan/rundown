@@ -451,28 +451,23 @@
   .rankfoot { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 14px; }
   .rankdone { text-align: center; padding: 40px 0; }
 
-  .rankhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 8px 24px; max-width: 1440px; margin: 0 auto 16px; }
+  .rankhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 8px 24px; max-width: 1900px; margin: 0 auto 16px; }
   .rankhead .rankfoot { margin: 0; }
-  .rankround { display: grid; grid-template-columns: 340px minmax(0, 1fr); align-items: start; gap: 24px; max-width: 1440px; margin: 0 auto; }
-  .rankrail h3 { display: flex; justify-content: space-between; margin: 0; font-size: 17px; }
-  .rankrail h3 span { color: var(--grey); font-size: 15px; font-weight: 400; }
-  .rankrail ol { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-  .rankrail li { display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: center; gap: 8px; padding: 5px 6px; border: 2px solid transparent; border-radius: 10px; background: var(--paper); }
-  .rankrail li.drop-above { border-top-color: var(--red); }
-  .rankrail li.drop-below { border-bottom-color: var(--red); }
-  .rankrail li.drop-tie { border-color: var(--red); }
-  .rankrail .no { display: block; grid-area: auto; }
-  .rankchip { display: flex; align-items: center; gap: 10px; min-width: 0; cursor: grab; font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; }
-  .rankchip + .rankchip { margin-top: 6px; }
-  .rankchip img { flex: none; width: 64px; aspect-ratio: 16/9; object-fit: cover; border-radius: 6px; pointer-events: none; }
-  .rankrail .btns { display: flex; flex-wrap: wrap; gap: 6px; }
-  .rankrail .btns button { max-width: 100%; min-height: 40px; height: auto; padding: 6px 14px; }
-  .rankpool { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-  .rankcard { display: flex; flex-direction: column; gap: 6px; padding: 0 0 10px; border: 1.5px solid transparent; border-radius: 12px; background: var(--paper); overflow: hidden; text-align: left; }
-  .rankcard:hover { border-color: var(--ink); }
-  .rankcard img { width: 100%; aspect-ratio: 16/9; object-fit: cover; pointer-events: none; }
-  .rankcard span { padding: 0 10px; font-size: 15px; line-height: 1.3; font-weight: 600; overflow-wrap: anywhere; }
+  .rankrow { display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr)); gap: 16px; max-width: calc(var(--n, 6) * 320px); margin: 0 auto; }
+  .rankcard { position: relative; display: flex; flex-direction: column; gap: 6px; padding-bottom: 10px; border: 1.5px solid transparent; border-radius: 12px; background: var(--paper); cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .rankcard:hover { border-color: var(--edge); }
+  .rankcard.dragging { z-index: 5; cursor: grabbing; border-color: var(--ink); box-shadow: 0 10px 28px rgba(0,0,0,.6); }
+  .rankcard img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 11px 11px 0 0; pointer-events: none; }
+  .rankcard .no { position: absolute; top: 6px; left: 6px; display: grid; grid-area: auto; place-items: center; min-width: 28px; height: 28px; border-radius: 8px; background: rgba(0,0,0,.8); color: #F1ECE5; font-size: 15px; font-weight: 700; }
+  .rankcard .name { padding: 0 10px; font-size: 15px; line-height: 1.3; font-weight: 600; overflow-wrap: anywhere; }
   .rankcard small { padding: 0 10px; color: var(--grey); font-size: 14px; }
+  /* "=": these two are a tie. It sits on the seam between a card and the one before it. */
+  .ranktie { position: absolute; left: -24px; top: 40%; z-index: 2; width: 32px; height: 32px; padding: 0; border: 1px solid var(--edge); border-radius: 50%; background: var(--raised); color: var(--grey); font-size: 17px; line-height: 1; }
+  .ranktie:hover { border-color: var(--ink); color: var(--ink); }
+  .ranktie[aria-pressed="true"] { background: var(--fill); border-color: var(--fill); color: var(--onfill); }
+  .rankcard:first-child .ranktie, .rankcard.dragging .ranktie { display: none; }
+  .ranksubmit { display: flex; justify-content: center; margin-top: 22px; }
+  .ranksubmit .big { min-width: 220px; }
 
   .rankplace { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 620px); justify-content: center; align-items: start; gap: 32px; }
   .ranksubject { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 10px; }
@@ -581,11 +576,16 @@
     .toast { left: 12px; right: 12px; top: calc(64px + env(safe-area-inset-top)); transform: translateY(-12px); justify-content: space-between; }
     .toast.show { transform: none; }
     .rank { padding: 12px 16px; }
-    .rankround, .rankplace { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-    .rankpool { order: -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } /* above the order, so placing one doesn't shove the rest down */
-    .rankcard { gap: 4px; padding-bottom: 8px; }
-    .rankcard span { padding: 0 8px; font-size: 14px; }
+    .rankplace { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    /* the row stands up: best at the top, all six on one screen */
+    .rankrow { grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: 560px; }
+    .rankcard { flex-direction: row; align-items: center; gap: 10px; padding: 0 44px 0 0; }
+    .rankcard img { flex: none; width: 128px; border-radius: 11px 0 0 11px; }
+    .rankcard .name { padding: 0; font-size: 14px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
     .rankcard small { display: none; }
+    .ranktie { left: auto; right: 7px; top: -24px; }
+    .ranksubmit { margin-top: 16px; }
+    .ranksubmit .big { width: 100%; max-width: 560px; }
     .ranksubject { position: static; flex-direction: row; align-items: center; }
     .ranksubject img { width: 40%; max-width: 200px; }
     .ranksubject p { display: none; }
@@ -1557,17 +1557,19 @@
 
   // -- ranking (rundown/ranks.py) -----------------------------------------------------
   // Nobody scores a video (owner, 2026-12-27). A backlog is ordered six at a time, as in Arbiter (owner, 2026-12-29:
-  // one at a time was "a really slow sorting method"); a video finished later is placed among the ranked ones. The
-  // server picks what to ask and works out every score.
+  // one at a time was "a really slow sorting method"): a row of six, dragged into order, then Submit (owner, same day,
+  // in place of clicking each). A video finished later is placed among the ranked ones. The server picks what to ask
+  // and works out every score.
   const AXES = [['enjoyment', 'Which did you enjoy most?', 'How much did you enjoy it?'], ['interest', 'Which taught you most?', 'How much did you learn?'],
     ['utility', 'Which is most useful to you?', 'How useful is it to you?']];
   const RUNGS = 5;          // ranked videos shown at once while placing one
   let rankMode = false;
   let rankAsk = null;       // the question on screen: { axis, ids: [six] } or { axis, place: id }
   let rankLeft = 0;         // rounds still to do, about
-  let rankOrder = [];       // the round so far, best first: [[id], [id, id]]
-  let rankGroup = false;    // a run of tie-clicks is open at the end of it
-  let rankTie = false;      // "Tie next": the next tap joins the last one
+  let rankOrder = [];       // the round as it stands on screen, best first
+  const rankTied = new Set(); // neighbours marked "=", as "id id"
+  let rankDrag = null;      // the card in hand
+  let rankShownAt = 0;      // when what is on screen changed: a second tap that was meant for what was there before is ignored
   let rankSpan = null;      // placing: { lo, hi, back }, the stretch of the list it is known to belong in
   let rankRedo = null;      // { id, axes }: "Rank again", the axes still to be asked; old places stand meanwhile
   let rankWant = null;      // the video "Rank it" was pressed for
@@ -1595,9 +1597,9 @@
   async function askRank() {
     const mine = ++rankAsked;
     rankBusy = true;
-    rankAsk = rankSpan = null;
+    rankAsk = rankSpan = rankDrag = null;
     rankOrder = [];
-    rankGroup = rankTie = false;
+    rankTied.clear();
     if (rankRedo) rankAsk = { axis: rankRedo.axes[0], place: rankRedo.id };
     else {
       renderRank();
@@ -1609,6 +1611,7 @@
         if (!j.ok) throw new Error(j.message || 'the server said no');
         applyStandings(j.standings);
         rankAsk = j.ask;
+        rankOrder = j.ask && j.ask.ids ? j.ask.ids.slice() : [];
         rankLeft = j.left;
       } catch (e) {
         if (mine !== rankAsked) return;
@@ -1616,11 +1619,13 @@
       }
     }
     rankBusy = false;
+    rankShownAt = Date.now(); // a phone calls each tap of a double tap a first one
     renderTabs();
     if (rankMode) renderRank();
   }
 
   function renderRank() {
+    if (rankDrag) return; // a redraw would pull the card out of the hand
     const box = $('rankStudio'), ask = rankAsk;
     const undo = rankSaved.length ? '<button type="button" class="linkbtn" data-rank="undo">Undo the last one</button>' : '';
     const failed = rankError ? '<p class="status" role="alert">' + esc(rankError) + '</p>' : '';
@@ -1636,22 +1641,21 @@
     else renderPlace(box, byId(ask.place), ask.axis, much, failed, undo);
   }
 
-  const clipName = text => text.length > 30 ? text.slice(0, 28).trim() + '…' : text;
+  const rankPair = (a, b) => [a, b].sort().join(' ');
   function renderRound(box, ask, question, failed, undo) {
-    const placed = rankOrder.flat(), img = id => '<img alt="" draggable="false" src="' + thumbUrl(id) + '">';
-    const named = id => esc(byId(id).title || id);
-    const rows = rankOrder.map((tier, i) => '<li data-row="' + i + '"><span class="no">' + (i + 1) + '</span><div>' +
-      tier.map(id => '<span class="rankchip" draggable="true" data-chip="' + esc(id) + '">' + img(id) + '<span>' + named(id) + '</span></span>').join('') + '</div></li>').join('');
-    const last = placed.length ? rankOrder[rankOrder.length - 1].slice(-1)[0] : null;
-    const actions = last ? '<div class="btns">' + (placed.length < ask.ids.length ? '<button type="button" class="toolbtn' + (rankTie ? ' on' : '') + '" data-rank="tie" aria-pressed="' + rankTie + '">Tie next with ' +
-      esc(clipName(byId(last).title || last)) + '</button>' : '') + '<button type="button" class="toolbtn" data-rank="takeback">Take back</button></div>' : '';
-    const cards = ask.ids.filter(id => !placed.includes(id)).map(id => '<button type="button" class="rankcard" draggable="true" data-card="' + esc(id) + '">' + img(id) +
-      '<span>' + named(id) + '</span><small>' + esc([byId(id).channel, minutes(byId(id)) && minutes(byId(id)) + ' min'].filter(Boolean).join(' · ')) + '</small></button>').join('');
-    box.innerHTML = '<div class="rankhead"><div><h2>' + question + '</h2><p>Click them best first. ' + (rankLeft > 1 ? 'About ' + rankLeft + ' rounds left.' : 'Last round or so.') + '</p>' + failed + '</div>' +
+    let place = 1;
+    const cards = rankOrder.map((id, i) => {
+      const v = byId(id), tied = i > 0 && rankTied.has(rankPair(rankOrder[i - 1], id));
+      if (!tied) place = i + 1;
+      return '<div class="rankcard" data-card="' + esc(id) + '"><img alt="" draggable="false" src="' + thumbUrl(id) + '"><span class="no">' + place + '</span>' +
+        '<span class="name">' + esc(v.title || id) + '</span><small>' + esc([v.channel, minutes(v) && minutes(v) + ' min'].filter(Boolean).join(' · ')) + '</small>' +
+        '<button type="button" class="ranktie" data-rank="tie" aria-pressed="' + tied + '" aria-label="Tie with the one before" title="Tie with the one before">=</button></div>';
+    }).join('');
+    box.innerHTML = '<div class="rankhead"><div><h2>' + question + '</h2><p>Drag them into order, best first. = makes a tie. ' + (rankLeft > 1 ? 'About ' + rankLeft + ' rounds left.' : 'Last round or so.') + '</p>' + failed + '</div>' +
       // six or fewer finished: there are no others to give instead
       '<div class="rankfoot">' + (allVideos.filter(v => v.watched && !v.dropped).length > 6 ? '<button type="button" class="linkbtn" data-rank="skip">Skip these</button>' : '') + undo + '</div></div>' +
-      '<div class="rankround"><aside class="rankrail"><h3>Best first <span role="status">' + (rankBusy ? 'Saving…' : placed.length + ' of ' + ask.ids.length) + '</span></h3>' +
-      '<ol>' + rows + '</ol>' + actions + '</aside><div class="rankpool">' + cards + '</div></div>';
+      '<div class="rankrow" style="--n:' + rankOrder.length + '">' + cards + '</div>' +
+      '<div class="ranksubmit"><button type="button" class="big primary" data-rank="submit"' + (rankBusy ? ' disabled>Saving…' : '>Submit') + '</button></div>';
   }
 
   function renderPlace(box, v, axis, question, failed, undo) {
@@ -1685,53 +1689,45 @@
       '<div class="rankfoot"><button type="button" class="linkbtn" data-rank="skip">' + (rankRedo ? 'Leave it as it was' : 'Skip for now') + '</button>' + back + '</div></div></div>';
   }
 
-  // A tap puts it next in line. A tie tap joins the run of ties under way, or starts one (Arbiter's rule).
-  function rankPick(id, tied) {
-    if (rankBusy || rankOrder.flat().includes(id)) return;
-    const last = rankOrder[rankOrder.length - 1];
-    if (last && (rankTie || (tied && rankGroup))) { last.push(id); rankGroup = rankGroup && !rankTie; }
-    else { rankOrder.push([id]); rankGroup = tied; }
-    rankTie = false;
-    rankMoved();
-  }
-  // Dragged: into tier `at` (a tie), or in as a tier of its own before it.
-  function rankDrop(id, at, tie) {
-    if (rankBusy || !rankAsk || !rankAsk.ids || !rankAsk.ids.includes(id)) return;
-    const tiers = rankOrder.map(t => t.filter(x => x !== id));
-    if (tie && tiers[at]) tiers[at].push(id); else tiers.splice(at, 0, [id]);
-    rankOrder = tiers.filter(t => t.length);
-    rankGroup = rankTie = false;
-    rankMoved();
-  }
-  function rankTakeBack() {
-    if (rankBusy || !rankOrder.length) return;
-    rankOrder[rankOrder.length - 1].pop();
-    if (!rankOrder[rankOrder.length - 1].length) { rankOrder.pop(); rankGroup = false; }
-    rankTie = false;
-    renderRank();
-  }
-  // Sent by the tap that places the last one, never by a redraw: a redraw would send a round twice.
-  function rankMoved() {
-    if (rankOrder.flat().length === rankAsk.ids.length) saveRank({ tiers: rankOrder });
-    else renderRank();
+  // Submit is the only thing that saves a round.
+  function rankSubmit() {
+    if (rankDrag) return; // a card still held isn't where it will land
+    const tiers = [];
+    rankOrder.forEach((id, i) => {
+      if (i && rankTied.has(rankPair(rankOrder[i - 1], id))) tiers[tiers.length - 1].push(id);
+      else tiers.push([id]);
+    });
+    saveRank({ tiers });
   }
 
   async function saveRank(body) {
     if (rankBusy) return;
     rankBusy = true;
     rankError = '';
-    const axis = rankAsk.axis, key = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    const ask = rankAsk, axis = ask.axis;
+    // a retry sends the same name, so a save that did land isn't counted twice
+    const key = ask.key || (ask.key = Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
     renderRank();
-    try {
-      applyStandings((await post('/api/wl/rank', Object.assign({ axis, key }, body))).standings);
+    const done = () => {
       rankDirty = true;
       rankSaved.push({ axis, key, id: body.video_id, again: body.again });
       if (body.again && rankRedo) { rankRedo.axes.shift(); if (!rankRedo.axes.length) rankRedo = null; }
+    };
+    try {
+      applyStandings((await post('/api/wl/rank', Object.assign({ axis, key }, body))).standings);
+      done();
     } catch (e) {
-      rankError = "Couldn't save: " + e.message + '.';
-      await loadData(); // this page may have fallen behind
+      if (/already saved/.test(e.message)) done(); // the first send got there after all
+      else {
+        rankError = "Couldn't save: " + e.message + '.';
+        if (!/has changed|already ranked|not a round/.test(e.message)) { // not turned down: keep what was dragged
+          if (ask === rankAsk) { rankBusy = false; if (rankMode) renderRank(); }
+          return;
+        }
+        await loadData(); // this page has fallen behind
+      }
     }
-    if (rankMode) askRank();
+    if (rankMode && ask === rankAsk) askRank();
   }
 
   async function undoRank() {
@@ -1763,59 +1759,72 @@
 
   $('rankStudio').addEventListener('click', e => {
     const b = e.target.closest('button');
-    if (!b || rankBusy || e.detail > 1) return; // a double click's second half would answer the next question
-    if (b.dataset.card) { rankPick(b.dataset.card, e.shiftKey || e.ctrlKey || e.metaKey); return; }
+    if (!b || rankBusy || e.detail > 1 || Date.now() - rankShownAt < 500) return; // a double tap's second half would answer the next question
     const what = b.dataset.rank;
     if (what === 'undo') undoRank();
     else if (what === 'skip') rankSkipNow();
-    else if (what === 'takeback') rankTakeBack();
-    else if (what === 'tie') { rankTie = !rankTie; renderRank(); }
+    else if (what === 'submit') rankSubmit();
+    else if (what === 'tie') {
+      const id = b.closest('[data-card]').dataset.card, key = rankPair(rankOrder[rankOrder.indexOf(id) - 1], id);
+      if (!rankTied.delete(key)) rankTied.add(key);
+      renderRank();
+    }
     else if (what === 'back') { rankSpan = rankSpan.back; renderRank(); }
     else if (rankAsk && rankAsk.place) {
       const tiers = rankTiers(rankAsk.axis, rankAsk.place), video_id = rankAsk.place, again = !!rankRedo;
       if (b.dataset.tie != null) { saveRank({ video_id, level: tiers[+b.dataset.tie][0].id, again }); return; }
       const lo = +b.dataset.lo, hi = +b.dataset.hi;
-      if (lo < hi) { rankSpan = { lo, hi, back: rankSpan }; renderRank(); return; } // videos in between: ask again, closer
+      if (lo < hi) { rankSpan = { lo, hi, back: rankSpan }; rankShownAt = Date.now(); renderRank(); return; } // videos in between: ask again, closer
       // both neighbours as shown: the server's order without this one can differ, and that was never said
       saveRank({ video_id, above: lo ? tiers[lo - 1][0].id : null, below: lo < tiers.length ? tiers[lo][0].id : null, again });
     }
   });
 
-  // Dragging is for the mouse: the middle of a row is a tie with it, its top or bottom edge a place above or below.
-  function rankAim(e) {
-    const row = e.target.closest('[data-row]');
-    if (!row) return { row: null, at: rankOrder.length, tie: false };
-    const box = row.getBoundingClientRect(), down = (e.clientY - box.top) / box.height, at = +row.dataset.row;
-    return down < .3 ? { row, at, tie: false, mark: 'drop-above' } : down > .7 ? { row, at: at + 1, tie: false, mark: 'drop-below' } : { row, at, tie: true, mark: 'drop-tie' };
+  // Drag, by mouse or finger: the others make way as the card passes their middles. The card in hand is never moved
+  // in the page (only the ones around it), or the browser would drop it.
+  $('rankStudio').addEventListener('pointerdown', e => {
+    const card = e.target.closest('[data-card]');
+    if (!card || e.target.closest('button') || rankBusy || rankDrag || e.button !== 0) return;
+    e.preventDefault();
+    const box = card.getBoundingClientRect();
+    rankDrag = { card, pointer: e.pointerId, x: e.clientX - box.left, y: e.clientY - box.top };
+    card.classList.add('dragging');
+  });
+  document.addEventListener('pointermove', e => {
+    if (!rankDrag || e.pointerId !== rankDrag.pointer) return;
+    const { card } = rankDrag, row = card.parentNode;
+    card.style.transform = '';
+    const home = card.getBoundingClientRect(), others = [...row.children].filter(x => x !== card);
+    const left = e.clientX - rankDrag.x, top = e.clientY - rankDrag.y;
+    const down = others.length && others[0].getBoundingClientRect().left === home.left; // the phone's column
+    const at = others.filter(x => {
+      const b = x.getBoundingClientRect();
+      return down ? top + home.height / 2 > b.top + b.height / 2 : left + home.width / 2 > b.left + b.width / 2;
+    }).length;
+    if (at !== [...row.children].indexOf(card)) others.forEach((x, i) => i < at ? row.insertBefore(x, card) : row.appendChild(x));
+    const now = card.getBoundingClientRect();
+    card.style.transform = 'translate(' + (left - now.left) + 'px,' + (top - now.top) + 'px)';
+  });
+  function rankLetGo(e) {
+    if (!rankDrag || (e && e.pointerId !== undefined && e.pointerId !== rankDrag.pointer)) return;
+    const { card } = rankDrag, id = card.dataset.card;
+    rankDrag = null;
+    if (!card.isConnected) return;
+    const order = [...card.parentNode.children].map(x => x.dataset.card);
+    if (order.join() !== rankOrder.join()) { // a card that moved is no longer tied to what it was beside
+      rankOrder = order;
+      [...rankTied].forEach(key => { if (key.split(' ').includes(id)) rankTied.delete(key); });
+    }
+    renderRank();
   }
-  const rankUnmark = () => $('rankStudio').querySelectorAll('li[data-row]').forEach(li => li.classList.remove('drop-above', 'drop-below', 'drop-tie'));
-  $('rankStudio').addEventListener('dragstart', e => {
-    const item = e.target.closest('[data-card], [data-chip]');
-    if (!item) return;
-    e.dataTransfer.setData('text/plain', item.dataset.card || item.dataset.chip);
-    e.dataTransfer.effectAllowed = 'move';
-  });
-  $('rankStudio').addEventListener('dragover', e => {
-    if (!e.target.closest('.rankrail')) return;
-    e.preventDefault();
-    rankUnmark();
-    const aim = rankAim(e);
-    if (aim.row) aim.row.classList.add(aim.mark);
-  });
-  $('rankStudio').addEventListener('dragend', rankUnmark);
-  $('rankStudio').addEventListener('drop', e => {
-    if (!e.target.closest('.rankrail')) return;
-    e.preventDefault();
-    const aim = rankAim(e);
-    rankUnmark();
-    rankDrop(e.dataTransfer.getData('text/plain'), aim.at, aim.tie);
-  });
+  document.addEventListener('pointerup', rankLetGo);
+  document.addEventListener('pointercancel', rankLetGo);
+  window.addEventListener('blur', () => rankLetGo());
 
   document.addEventListener('keydown', e => {
     if (!rankMode || e.ctrlKey || e.metaKey || e.altKey || e.repeat || /^(input|textarea|select)$/i.test(e.target.tagName)) return;
     const key = e.key.toLowerCase();
-    if (key === 'backspace') { e.preventDefault(); rankTakeBack(); }
-    else if (key === 's') rankSkipNow();
+    if (key === 's') rankSkipNow();
     else if (key === 'z') undoRank();
   });
 
