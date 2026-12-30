@@ -66,6 +66,7 @@ The list is shuffled once a day, best videos most often, and what you pass over 
 opens that video, or queues it: it is summarized in the background while you carry on.
 
 Under a summary, **Claude's take** is a button: press it and Claude says what it makes of the video, checked on the web.
+**Listen** reads the summary aloud, with a voice that runs on your computer ([optional setup](INSTALL.md#optional-summaries-read-aloud)).
 
 ## What's yours stays yours
 

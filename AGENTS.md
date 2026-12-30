@@ -85,6 +85,7 @@ watch-later.md "Data location".
 - `rundown/server.py` — FastAPI: extraction API + the whole /wl board API.
 - `rundown/public.py` — the public address: one read-only page per video, rendered here.
 - `rundown/opinions.py` — Claude's take on a summary, written only when its button is pressed.
+- `rundown/listen.py` + `scripts/speak.py` — a summary read aloud (Kokoro, own venv `.venv-tts`).
 - `rundown/static/wl.html` — the board (single file, vanilla JS).
 - `rundown/static/fonts/` — the pages' fonts and their licences.
 - `rundown/static/jobs.js` — pasted links being summarized in the background, on the board and the paste page.

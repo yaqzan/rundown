@@ -24,6 +24,7 @@ Endpoints:
   POST /api/wl/queue       - add/remove a video from wl/gist-queue.json's pending queue
   GET/POST /api/wl/run     - a pasted link end to end: keep the transcript, write the summary; how it is going
   GET/POST /api/wl/opinion - Claude's take on one summary: ask for it, how it is going, what it says (own devices)
+  GET/POST /api/wl/listen, GET /api/wl/audio - a summary read aloud: ask for it, how it is going, the MP3 (own devices)
   GET/POST /api/wl/sync, POST /api/wl/sync/due - new adds on Watch Later, read by the browser extension
   GET /api/wl/rank/next         - what to ask next: six videos to order, or one to place (rundown/ranks.py)
   POST /api/wl/rank             - keep that answer
@@ -59,7 +60,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Red
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import config, data, leaving, opinions, public, ranks, saved, search, shown, summarize, wlsync
+from . import config, data, leaving, listen, opinions, public, ranks, saved, search, shown, summarize, wlsync
 from .extractors import ExtractionError, extract
 from .models import Segment, TranscriptResult
 from .gistparts import clean_parts
@@ -194,7 +195,7 @@ async def guard(request: Request, call_next):
         # The 15/min extraction limiter guards the expensive strategy chain only (and the
         # POST that starts it for a pasted link); /api/wl reads are cheap (cached CSV/JSON),
         # so they get auth + the global limiter above but skip this one.
-        fetches = path in _PROTECTED or (path in ("/api/wl/run", "/api/wl/opinion") and request.method == "POST")
+        fetches = path in _PROTECTED or (path in ("/api/wl/run", "/api/wl/opinion", "/api/wl/listen") and request.method == "POST")
         if fetches and not _rate_ok(f"x:{ip}", _EXTRACT_LIMIT):
             return JSONResponse(
                 {"ok": False, "error": "rate_limited",
@@ -1550,6 +1551,35 @@ def wl_opinion(id: str):
 @app.post("/api/wl/opinion")
 def wl_ask_opinion(body: _WlOpinionBody):
     return _wl_opinion(body.video_id, opinions.ask)
+
+
+class _WlListenBody(BaseModel):
+    video_id: str
+    long: bool = False
+
+
+def _wl_listen(vid: str, long: bool, act) -> dict | JSONResponse:
+    if not _WL_VIDEO_ID_RE.match(vid or ""):
+        return JSONResponse({"ok": False, "error": "bad_id", "message": "not a video id"}, status_code=400)
+    return {"ok": True, **act(_WL_ROOT, vid, long)}
+
+
+@app.get("/api/wl/listen")
+def wl_listen(id: str, long: bool = False):
+    return _wl_listen(id, long, listen.state)
+
+
+@app.post("/api/wl/listen")
+def wl_ask_listen(body: _WlListenBody):
+    return _wl_listen(body.video_id, body.long, listen.ask)
+
+
+@app.get("/api/wl/audio")
+def wl_audio(id: str, long: bool = False):
+    made = listen.fresh(_WL_ROOT, id, long) if _WL_VIDEO_ID_RE.match(id or "") else None
+    if not made:
+        return JSONResponse({"ok": False, "error": "not_found"}, status_code=404)
+    return FileResponse(made, media_type="audio/mpeg", headers={"Cache-Control": "no-cache"})   # answers ranges: phones seek
 
 
 @app.get("/api/wl/gist")

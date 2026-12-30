@@ -38,6 +38,8 @@ stage is resumable and rerunnable.
 | shelf.json | gist_write / by hand | video id -> `fast`, `slow` or `lasting`: how soon it goes out of date. An entry is never written over |
 | opinions/<id>.json | gist_write --opinion | Claude's take on one summary (below) |
 | opinion-manner.md | by hand | takes you liked, as examples of the manner; private, like manner.md |
+| audio/<id>.<voice>[.long].mp3 | scripts/speak.py | a summary read aloud (below) |
+| voice.json | by hand | `{"voice": "bm_george"}`, the voice Listen uses; `runners_up` beside it is only a record |
 | tag-icons.json | by hand | tag -> `{icon, svg}`: what goes inside a 24x24 svg (Lucide, ISC), one per tag, for the watch page. A tag added to the list wants one here |
 | tags.json | gist_write / by hand | video id -> its tags, main one first; `[]` = none fits. An entry is never written over |
 | long/NNNN-<id>.md | gist_write --long | the long version beside a short summary: only text, a `## ` line over each chapter |
@@ -259,6 +261,18 @@ request; the answer is kept, so asking again costs nothing. Delete the file to h
 `shelf.json`, asked once per video by title, channel and subtitle (`shelve`, `prompts/shelf.md`, Sonnet, 150 a
 call). Every writing run does new ones after tagging; `--shelf --apply` does all that are missing (the first 2,446 took
 17 calls, 230k tokens, under 1% of the weekly limit). "For you" sinks stale ones (board-ui.md); nothing else reads it.
+
+## Listen (owner, 2026-12-30: "implement it well ... whatever voice we can get")
+
+A summary read aloud. `rundown/listen.py` runs `scripts/speak.py` in `.venv-tts` (Kokoro-82M, free,
+on this computer; setup in INSTALL.md) when the button is pressed; the MP3 is kept and made again if the summary is
+rewritten. CPU only, about 11 times faster than speech: 5 minutes of audio in 30 s, about 2 MB. `spoken()` decides
+what is said: title and channel, the summary, "One more thing"; never the ratings, sources or parts to watch.
+- Smart App Control (on this PC) blocked spaCy 3.8.21's new DLL: `spacy==3.8.7` is pinned. Don't turn the
+  protection off for it.
+- The voice was picked blind in a tournament (`wl/voices/`, `make.py`). No estate-licensed Alan Watts voice was found
+  (one search, 2026-12-30), and a real person is not to be cloned without one.
+- Not backfilled: `speak.py --all --apply` would take about 16 hours and 5 GB for 2,400 summaries.
 
 ## Calibration principles (do not regress)
 

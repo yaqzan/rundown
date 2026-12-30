@@ -363,6 +363,10 @@
   .said h3 { margin: 0; font: 700 19px/1.3 Roboto, "Helvetica Neue", Arial, sans-serif; }
   .said .sources { font: 14.5px/2 Roboto, "Helvetica Neue", Arial, sans-serif; color: var(--grey); }
   .opinion .status { margin-bottom: 10px; }
+  .listen:empty { display: none; }
+  .player-audio { display: flex; align-items: center; gap: 10px; }
+  .player-audio audio { flex: 1; min-width: 0; height: 40px; color-scheme: dark; }
+  .player-audio .speed { flex: none; min-width: 58px; height: 40px; border: 0; border-radius: 20px; background: var(--raised); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .still { margin: 6px 0 0; }
   .still img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 12px; background: var(--raised); filter: brightness(.9); }
   .still button { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--grey); font: 15px Roboto, "Helvetica Neue", Arial, sans-serif; font-variant-numeric: tabular-nums; }
@@ -3018,6 +3022,7 @@
     document.body.classList.remove('reading');
     sendDrafts();
     setPlayer(null);
+    if (playing) playing.audio.pause(); // kept: opening the same video again has it where it was
     window.scrollTo(0, feedY);
     if (el) el.querySelector('.rowtitle').focus({ preventScroll: true });
   }
@@ -3219,7 +3224,7 @@
     let html = '<h2 class="readtitle" id="readTitle" tabindex="-1">' + esc(v.title || id) + '</h2>' + (v.has_gist ? '' : meta);
     if (v.has_gist) {
       html += (v.post && v.post.expect ? '<p class="lede">' + esc(v.post.expect) + '</p>' : '') + meta +
-        needHTML(v) + lengthsHTML(v) + '<div class="story" id="readBody"><p class="dim">Loading the gist…</p></div>' +
+        needHTML(v) + lengthsHTML(v) + '<div class="listen" id="listen"></div><div class="story" id="readBody"><p class="dim">Loading the gist…</p></div>' +
         '<div class="opinion" id="opinion"></div>' +
         '<div class="meters" id="meters">' + metersHTML(v) + '</div>';
     } else {
@@ -3236,7 +3241,99 @@
     placeHead();
     renderParts(v);
     renderReview(v);
-    if (v.has_gist) { fillGist(id); askOpinion(id); }
+    if (v.has_gist) { fillGist(id); askOpinion(id); showListen(v); }
+    else stopListening();
+  }
+
+  // -- Listen: the summary read aloud (owner, 2026-12-30, "implement it well") --------
+  // One player, kept through redraws of the same video so it doesn't stop; leaving the video stops it, as it stops
+  // YouTube. A locked phone plays on, with the title on its lock screen. Where you stopped is kept on this device.
+  let playing = null;       // {key, node, audio}
+  let listenTimer = null;
+  const SPEEDS = [1, 1.25, 1.5, 1.75];
+  const kept = (name, otherwise) => { try { return JSON.parse(localStorage.getItem(name)) || otherwise; } catch (e) { return otherwise; } };
+  const keep = (name, value) => { try { localStorage.setItem(name, JSON.stringify(value)); } catch (e) { /* storage blocked */ } };
+  function stopListening() {
+    clearTimeout(listenTimer);
+    if (playing) playing.audio.pause();
+    playing = null;
+  }
+  function showListen(v) {
+    const long = longPicked(v), key = v.id + (long ? ' long' : '');
+    if (playing && playing.key === key) { $('listen').replaceChildren(playing.node); return; }
+    stopListening();
+    $('listen').replaceChildren();
+    askListen(v, long, false);
+  }
+  async function askListen(v, long, make) {
+    clearTimeout(listenTimer);
+    const here = () => selectedId === v.id && long === longPicked(byId(v.id)) && $('listen');
+    const key = v.id + (long ? ' long' : '');
+    let j;
+    try {
+      const r = await (make ? apiFetch('/api/wl/listen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ video_id: v.id, long }) })
+        : apiFetch('/api/wl/listen?id=' + encodeURIComponent(v.id) + '&long=' + long));
+      j = await r.json();
+      if (!j.ok) j = { state: 'failed', message: j.message };
+    } catch (e) { j = { state: make ? 'failed' : 'unreachable' }; }
+    if (!here()) return; // another video, or the other length, meanwhile
+    const button = (text, press) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'big'; b.textContent = text; b.onclick = press; return b; };
+    const line = text => { const p = document.createElement('p'); p.className = 'dim'; p.setAttribute('role', 'status'); p.textContent = text; return p; };
+    if (j.state === 'done') {
+      // Asked for just now: the player appears. Kept from before: a button first, and its press may start the sound.
+      // Nor on the list: it would play over a page that has been left.
+      const open = () => play(v, long, j);
+      if (reading() && (make || $('listen').dataset.waiting === key)) open(); else $('listen').replaceChildren(button('Listen', open));
+      delete $('listen').dataset.waiting;
+    } else if (j.state === 'making' || j.state === 'unreachable' && $('listen').dataset.waiting === key) { // only one being waited for is asked again
+      if (j.state === 'making') { $('listen').dataset.waiting = key; $('listen').replaceChildren(line('Making the audio. About half a minute.')); }
+      listenTimer = setTimeout(askListen, 3000, v, long, false);
+    } else if (j.state === 'failed') $('listen').replaceChildren(line(j.message || 'The audio didn’t come out.'), button('Try again', () => askListen(v, long, true)));
+    else if (j.state === 'none' || j.state === 'unreachable') $('listen').replaceChildren(button('Listen', () => askListen(v, long, true)));
+    else $('listen').replaceChildren(); // unavailable: no voice on this computer
+  }
+  function play(v, long, j) {
+    const url = '/api/wl/audio?id=' + encodeURIComponent(v.id) + '&long=' + long + '&v=' + encodeURIComponent(j.voice + j.made);
+    const node = document.createElement('div'), audio = document.createElement('audio'), speed = document.createElement('button');
+    node.className = 'player-audio';
+    audio.controls = true;
+    audio.preload = 'auto';
+    speed.type = 'button';
+    speed.className = 'speed';
+    let rate = SPEEDS.includes(kept('rundown-speed', 1)) ? kept('rundown-speed', 1) : 1;
+    const paint = () => { speed.textContent = rate + '×'; speed.setAttribute('aria-label', 'Speed ' + rate); audio.playbackRate = audio.defaultPlaybackRate = rate; };
+    speed.onclick = () => { rate = SPEEDS[(SPEEDS.indexOf(rate) + 1) % SPEEDS.length]; keep('rundown-speed', rate); paint(); };
+    const where = v.id + (long ? ' long' : '') + ' ' + j.voice;
+    let noted = 0;
+    audio.addEventListener('loadedmetadata', () => {
+      const at = kept('rundown-listened', {})[where];
+      if (at && at < audio.duration - 5) audio.currentTime = at;
+      paint();
+    });
+    audio.addEventListener('timeupdate', () => {
+      if (Math.abs(audio.currentTime - noted) < 3) return;
+      noted = audio.currentTime;
+      keep('rundown-listened', { ...kept('rundown-listened', {}), [where]: Math.floor(noted) });
+    });
+    audio.addEventListener('ended', () => { const all = kept('rundown-listened', {}); delete all[where]; keep('rundown-listened', all); });
+    audio.addEventListener('play', () => onLockScreen(v, audio));
+    paint();
+    node.append(audio, speed);
+    stopListening();
+    playing = { key: v.id + (long ? ' long' : ''), node, audio };
+    $('listen').replaceChildren(node);
+    // With a key set, an <audio> tag can't send it: fetched first, and played from memory.
+    if (localStorage.getItem('rundown-key')) apiFetch(url).then(r => r.blob()).then(b => { audio.src = URL.createObjectURL(b); });
+    else audio.src = url;
+    const started = audio.play && audio.play();
+    if (started && started.catch) started.catch(() => {}); // a phone may want the tap on the player itself
+  }
+  function onLockScreen(v, audio) {
+    if (!('mediaSession' in navigator)) return;
+    navigator.mediaSession.metadata = new MediaMetadata({ title: v.title || v.id, artist: v.channel || 'Rundown',
+      artwork: [{ src: 'https://i.ytimg.com/vi/' + encodeURIComponent(v.id) + '/hqdefault.jpg', sizes: '480x360', type: 'image/jpeg' }] });
+    navigator.mediaSession.setActionHandler('seekbackward', () => { audio.currentTime = Math.max(0, audio.currentTime - 15); });
+    navigator.mediaSession.setActionHandler('seekforward', () => { audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 15); });
   }
 
   // Claude's take (owner, 2026-12-30): written only when asked for, then kept. Looking costs nothing.
@@ -3287,6 +3384,7 @@
     setPlace(v.id, v.id in places ? -1 - places[v.id] : 0);
     $('readText').querySelectorAll('.lengths button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.action === 'long') === long)));
     fillGist(v.id);
+    showListen(v);
   }
   // The chapters of a long summary as a list on top: a tap goes there, and the one you had reached is marked.
   let chapterWatch = null;

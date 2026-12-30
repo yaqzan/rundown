@@ -125,6 +125,23 @@ don't let programs do that: [`extension/README.md`](extension/README.md).
 
 **Check:** a YouTube video shows a **Rundown** button beside Subscribe.
 
+### Optional: summaries read aloud
+
+A **Listen** button on each summary. A free voice model ([Kokoro](https://huggingface.co/hexgrad/Kokoro-82M)) runs on
+this computer, in its own environment. It downloads about 1.5 GB (PyTorch comes with it). **Ask user** first.
+
+```powershell
+py -3.11 -m venv .venv-tts
+.\.venv-tts\Scripts\python.exe -m pip install kokoro soundfile "spacy==3.8.7"
+.\.venv-tts\Scripts\python.exe -m pip uninstall -y spacy-curated-transformers curated-transformers curated-tokenizers
+```
+
+The second line pins a spaCy that Windows Smart App Control lets load; the third removes an add-on that isn't used and
+stops current PyTorch from loading. The voice is `wl/voice.json`, `{"voice": "bm_george"}` (the default is `af_heart`;
+the model's page lists them). Restart the server.
+
+**Check:** a summary shows **Listen**; pressed, a player appears in about half a minute.
+
 ## 6. Optional: other devices, with Tailscale
 
 [Tailscale](https://tailscale.com) connects your own devices privately. With it running on this computer and the phone:

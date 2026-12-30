@@ -284,6 +284,11 @@ minutes ends first and doesn't).
 **Claude's take** (owner, 2026-12-30): under the summary, a button; pressed, a line saying it is being checked, then
 the take and its sources. One already written shows at once. Only on a video with a summary. The extension has the same.
 
+**Listen** (owner, 2026-12-30): over the summary, a button; then the browser's own player and a speed button (1 to
+1.75, kept on the device). It reads what is picked, Short or Long. One `<audio>` kept through redraws; leaving the video
+pauses it, another video drops it. A locked phone plays on, with title and picture on the lock screen and 15 s skips.
+Where you stopped is kept on the device. No button where `.venv-tts` is missing. Not in the extension.
+
 **Nothing is pinned to the bottom** (owner, 2026-12-22: the bar "takes up so much space for utility that isnt
 needed"). No YouTube button either: the player has its own link.
 
@@ -362,7 +367,7 @@ Storage and maths: watch-later.md "Ranking". The screen is Arbiter's `RankPage.t
 
 `/api/wl/`: search (`rundown/search.py`: SQLite full text in `wl/search.db`, a cache that rebuilds in seconds; same
 rule as the list, a file edited in place needs one added), list (mtime-cached merge of all wl/ files incl. parsed gist RATINGS as `post{}` + wpm +
-ranks), rate, eval, queue, opinion, gist, excerpt, shown, leaving, clear, page, rank, unrank. Auth =
+ranks), rate, eval, queue, opinion, listen, audio, gist, excerpt, shown, leaving, clear, page, rank, unrank. Auth =
 own devices only (`_own_device`), or `X-API-Key` when a key is set, on the whole prefix. Gist parsing: LAST json fence wins; malformed file = no `post`,
 never a 500.
 
