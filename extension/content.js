@@ -226,8 +226,8 @@
       bar([el('strong', {}, does.filter(Boolean).join(', ')), ...why.map(w => el('div', {}, w))],
         p.grade && el('span', { className: 'grade ' + p.grade, title: "Claude's grade" }, p.grade)),
       p.expect ? el('p', { className: 'lede' }, p.expect) : '', ...text, end, opinion(v.id), form(v));
-    // Where the verdict is "Watch it", reading the summary isn't finishing it.
-    if (!watch && !v.watched && !v.dropped) whenRead(text, end, () => markRead(v));
+    // "Watch it" and "Read it, then watch" wait for the watching: reading alone doesn't finish those.
+    if (!watch && p.watch_need !== 'adds' && !v.watched && !v.dropped) whenRead(text, end, () => markRead(v));
     else stopReading();
   }
 

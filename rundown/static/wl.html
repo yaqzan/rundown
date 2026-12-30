@@ -3451,13 +3451,13 @@
   }
 
   // Read to the end: marked without a press (owner, 2026-12-30; rundown/automark.py, content.js has the same).
-  // Its end was on screen, and the summary was on screen half the time reading it takes. Not where the
-  // verdict is "Watch it": reading the summary isn't finishing that.
+  // Its end was on screen, and the summary was on screen half the time reading it takes. "Watch it" and
+  // "Read it, then watch" wait for the watching: reading alone doesn't finish those.
   let stopReading = () => {};
   function whenRead(v) {
     stopReading();
     const body = $('readBody');
-    if (v.watched || v.dropped || mustWatch(v)) return;
+    if (v.watched || v.dropped || mustWatch(v) || verdictOf(v) === 'both') return;
     const need = Math.max(20, Math.round(body.textContent.split(/\s+/).length / 230 * 30)), inView = new Set();
     const end = document.createElement('div');
     end.className = 'eos';
