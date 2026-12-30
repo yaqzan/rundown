@@ -57,7 +57,7 @@ The transcript tool works on its own too, with no Claude and no setup beyond the
 ## Using the board
 
 The front page is a feed, best first. Click a video and it opens with the player, its gist and, at the
-end, your review: nothing is sent while you fill it in; it saves at Finish, or when you leave the video. Dashed grades are guesses made before reading, solid ones are Claude's
+end, your review: nothing is sent while you fill it in; it saves at Finish, which takes you back to the list, or when you leave the video. Dashed grades are guesses made before reading, solid ones are Claude's
 after reading, and a ring means it is yours, which always wins. You never score a finished video: you put six in
 order, once for how much you enjoyed them, learned from them and can use them, and your grades follow. A video you
 finish later is slotted in among them.

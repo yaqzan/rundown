@@ -73,9 +73,11 @@ approach"), then "Build the sync".
 - **What was watched before** (the first history read, and one walk over all of Watch Later's progress bars) is only
   listed (`python scripts/auto_mark.py`, `--apply` to mark): bulk, and the owner hasn't seen it. A walk cut short
   starts over.
-- **Read** (`content.js` `whenRead`, the same in wl.html): the summary's end was on screen and the summary was on
-  screen half its reading time (20 s at least). Not where the verdict is "Watch it" or "Read it, then watch"
-  (owner, 2026-12-30: "Yes, wait for watching").
+- **Read** (`content.js` `whenRead`, the same in wl.html): scrolled down until Finish, under the review, is on screen.
+  **No timer** (owner, 2026-12-30: it marked videos they were a quarter through), and never without a scroll.
+- **Heard**: Listen reaching its end. While it is playing, scrolling marks nothing (owner: "just wait until the
+  listen finishes"); paused, the scroll counts.
+- Neither marks where the verdict is "Watch it" or "Read it, then watch" (owner: "Yes, wait for watching").
 - **Blanks only**: never where `watched` is set or "Not for me", and never twice: an unticked video stays unticked
   (`wl/auto.json`). "Not for me" pressed on a page that hadn't heard of the mark wins over it. No grade; the video
   waits under Rank like any finished one.

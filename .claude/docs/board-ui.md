@@ -307,7 +307,7 @@ needed"). No YouTube button either: the player has its own link.
 - **Your review**: how it ranks (below), was the gist enough, how you finished it ("Read the gist" and
   "Watched it", **two toggles**, either or both; owner: no "Both" button), note, then **one button** (owner,
   2026-12-24): "Finish", or once it is logged done, a disabled "✓ Finished" "and thats it", with no undo link. Changing
-  anything in the form lights "Finish" again (it has a draft). "Not for me, hide it" sits beside it until it is done.
+  anything in the form lights "Finish" again (it has a draft), and a mark made by scrolling or listening leaves it lit. "Not for me, hide it" sits beside it until it is done.
   **No grade or score buttons** (owner, 2026-12-27: no more "assign it a review score unreliably"). A finished video
   shows "Rank it", or its place on Enjoy, Learn and Use with "Rank again". Only a video with nothing to read and not
   yet watched has letter buttons: a guess.
@@ -327,7 +327,7 @@ needed"). No YouTube button either: the player has its own link.
   played here in this browser, else `gisted`; a done video shows only what is stored; "How did you finish
   it?" changes it, and counts as a change once something is saved or it is done. Playing after that still turns "Watched it" on,
   unless the toggles were touched by hand.
-- **Finish** sends the form with `watched` + `consumed_via`, says "Finished" at the press (a failure lights it again) and stays on the video. It never opens the next one. **Only Finish marks it done by hand** (owner, 2026-12-24, replacing "a grade or score marks it done"; since 2026-12-30 a summary read to its end or a video watched on YouTube marks it too, with "Marked as read" and Undo here: extension.md "Watched and read"): a grade or a
+- **Finish** sends the form with `watched` + `consumed_via`, and **goes back to the list where you were** (owner, 2026-12-30: "I'm basically done here"), never on to the next one. A failed save says so there, with a toast whose "Open" returns to the video. **Only Finish marks it done by hand** (owner, 2026-12-24, replacing "a grade or score marks it done"; since 2026-12-30 a summary scrolled or heard to its end, or a video watched on YouTube, marks it too, with "Marked as read" and Undo here: extension.md "Watched and read"): a grade or a
   score is saved on leaving but leaves the video unfinished, here and on the server. The tick on a card still does too.
 - **Not for me** (owner, 2026-12-22) hides an unfinished video everywhere and goes back to the feed, with Undo for 8
   seconds (or until another toast). It is `dropped: true` in ratings.json: not watched, not a grade, so it never reaches

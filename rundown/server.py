@@ -1492,7 +1492,7 @@ def wl_eval(body: _WlEvalBody):
     # concurrently) but inline here so the client's one eval-save request
     # updates both stores.
     if "watched" in fields_set and body.watched is True:
-        _note_event(vid, "finished")
+        _note_event(vid, "finished", instead_of={"finished"})  # once, even if a mark by scroll crossed this Finish
         with _wl_ratings_lock:
             ratings = _wl_load_ratings()
             entry = dict(ratings.get(vid) or {})

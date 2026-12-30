@@ -1,7 +1,7 @@
 """What got watched or read without a press of Finish (owner, 2026-12-30: "The automatic is a good start").
 
 Watched: YouTube's own progress bar at WATCHED per cent or more, read by the browser extension from the
-watch history. Read: the board or the extension saw the end of the summary (wl.html, content.js).
+watch history. Read: the board or the extension saw the summary scrolled or heard to its end (wl.html, content.js).
 server.py does the marking. wl/auto.json keeps the videos ever marked here or unticked by hand (neither
 is marked again), where the last history read began, and `found`: what had been watched before all this
 (the first history read and one walk over Watch Later), which only scripts/auto_mark.py marks.

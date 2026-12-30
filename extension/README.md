@@ -19,8 +19,8 @@ and sends the new ones to Rundown, which summarizes them. It opens no video, so 
 history.
 
 **Marking what you've finished.** Watch a video to 80% anywhere you're signed in to YouTube (phone and TV too, with
-watch history on) and it counts as finished the next time a YouTube page is open here. So does a summary you read to its
-end, here or on your board, unless it says to watch the video. It only fills blanks: untick one and it stays unticked.
+watch history on) and it counts as finished the next time a YouTube page is open here. So does a summary you scroll to
+the bottom of (your review) or listen to the end of, here or on your board, unless it says to watch the video. No timer. It only fills blanks: untick one and it stays unticked.
 What you had watched before is only listed, for `python scripts/auto_mark.py --apply`.
 
 **Removing what you're done with.** Open your Watch Later on YouTube and the extension takes off what you've finished and ranked,

@@ -139,7 +139,6 @@
     /* The summary, set like a magazine */
     .story { padding-top: 22px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 22px; font: 400 20px/1.66 var(--serif); overflow-wrap: break-word; }
     .story p { text-wrap: pretty; }
-    .eos { height: 1px; margin-top: -16px; } /* where the summary ends */
     .story .opener { font-size: 26px; line-height: 1.48; }
     .aside h3 { margin-bottom: 2px; font-size: 21px; text-wrap: balance; }
     .story h3, .story h4 { font: 700 19px/1.3 var(--sans); }
@@ -480,6 +479,7 @@
       keep('rundown-listened', { ...kept('rundown-listened', {}), [where]: noted / audio.duration });
     });
     audio.addEventListener('ended', () => { const all = kept('rundown-listened', {}); delete all[where]; keep('rundown-listened', all); });
+    audio.addEventListener('ended', () => { if (canBeRead(v)) markRead(v); });
     audio.addEventListener('play', () => theVideo()?.pause()); // one thing sounds at a time
     paint();
     if (j.voices.length > 1) {
@@ -566,22 +566,20 @@
   }
   // -- read to the end: marked without a press (rundown/automark.py; wl.html has the same) --
   let stopReading = () => {};
-  // Read: its end was on screen, and the summary was on screen half the time reading it takes.
-  function whenRead(parts, end, done) {
+  // Read: scrolled down until `end`, Finish under the review, is on screen. No timer, never without a scroll.
+  // While Listen is playing, scrolling marks nothing: its end does. Neither finishes what has to be watched.
+  const canBeRead = v => !v.watched && !v.dropped && !mustWatch(v) && v.post?.watch_need !== 'adds';
+  function whenRead(end, done) {
     stopReading();
-    const words = parts.map(e => e.textContent).join(' ').split(/\s+/).length;
-    const need = Math.max(20, Math.round(words / 230 * 30)), inView = new Set();
-    let reached = false, seconds = 0;
-    const seen = new IntersectionObserver(all => all.forEach(e => {
-      if (e.isIntersecting) inView.add(e.target); else inView.delete(e.target);
-      if (e.isIntersecting && e.target === end) reached = true;
-    }));
-    [...parts, end].forEach(e => seen.observe(e));
-    const tick = setInterval(() => {
-      if (document.hidden || !inView.size) return;
-      if (++seconds >= need && reached) { stopReading(); done(); }
-    }, 1000);
-    stopReading = () => { clearInterval(tick); seen.disconnect(); };
+    const look = () => {
+      if (playing && !playing.audio.paused) return;
+      const r = end.getBoundingClientRect(); // hidden or gone: all zeros
+      if (window.scrollY <= 0 || !r.height || r.top < 0 || r.bottom > window.innerHeight + 2) return;
+      stopReading();
+      done();
+    };
+    document.addEventListener('scroll', look, true);
+    stopReading = () => document.removeEventListener('scroll', look, true);
   }
   async function markRead(v) {
     const said = await ask('auto', v.id, { via: 'gisted' });
@@ -709,7 +707,7 @@
 
   function summary(v, raw) {
     const p = v.post || {}, parts = p.watch_whole || p.watch_need === 'unnecessary' ? [] : p.watch_parts || [];
-    const text = el('div', { className: 'story' }), end = el('div', { className: 'eos' }), listen = el('div', { className: 'listen' });
+    const text = el('div', { className: 'story' }), listen = el('div', { className: 'listen' });
     const lengths = v.long_min ? attr(el('div', { className: 'lengths', role: 'group' }), { 'aria-label': 'Which summary' }) : null;
     let turn = 0; // the last length picked wins
     async function fill() {
@@ -729,8 +727,7 @@
       text.replaceChildren(...story(shortParagraphs(md), parts));
       setStory(text, v);
       if (long || p.long) setChapters(text, v.id);
-      // "Watch it" and "Read it, then watch" wait for the watching: reading alone doesn't finish those.
-      if (!mustWatch(v) && p.watch_need !== 'adds' && !v.watched && !v.dropped) whenRead([text], end, () => markRead(v));
+      if (canBeRead(v)) whenRead(box.querySelector('.review .acts'), () => markRead(v));
     }
     function pick(long) {
       if (long === longPicked(v)) return;
@@ -741,7 +738,7 @@
     }
     show('Read summary',
       el('div', { className: 'top' }, hideButton(), gradeBox(v)),
-      p.expect ? el('p', { className: 'lede' }, p.expect) : null, meta(v), verdict(v), lengths, listen, text, end,
+      p.expect ? el('p', { className: 'lede' }, p.expect) : null, meta(v), verdict(v), lengths, listen, text,
       opinion(v.id), meters(v), form(v));
     fill();
     showListen(v, listen);
