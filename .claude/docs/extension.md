@@ -4,7 +4,11 @@ Owner, 2026-12-25: "on a YouTube video I can click a button and this just genera
 and maybe display it underneath right above the comments." An unpacked Manifest V3 extension, no build step.
 
 - **Same pipeline as a pasted link**: `POST /api/wl/run`, then `GET /api/wl/run` every 5 s, then
-  `GET /api/wl/video` (one video as the board has it, plus its summary file). Nothing is asked before the click.
+  `GET /api/wl/video` (one video as the board has it, plus its summary file). Nothing is started before the click.
+- **The button says what a press does** (owner, 2026-12-30: "I don't know if it's going to generate it or just
+  toggle it"): solid with a lines icon = the summary is there; dashed with a plus = a press writes one; while one is
+  written it says so; plain = no word from the server. `peek()` only asks `GET /api/wl/run`, on each video and on
+  coming back to the tab.
 - **Only `background.js` talks to the server.** Its requests carry `Sec-Fetch-Site: none` because of
   `host_permissions`, so `_own_device` lets them in as it is. A fetch from `content.js` counts as YouTube's and gets
   a 403: don't loosen the lock for it. (YouTube's own scripts could still press its buttons and read the panel; accepted.)

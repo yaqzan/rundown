@@ -27,10 +27,31 @@
 
   const pill = island(`
     :host { flex: none; margin-left: 8px; }
-    button { height: 40px; padding: 0 16px; border-radius: 20px; background: var(--paper); color: var(--ink); font: 500 14px/40px Roboto, Arial, sans-serif; white-space: nowrap; }
-    button:hover { background: var(--line); }`);
+    button { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; border: 1px solid transparent; border-radius: 20px; background: var(--paper); color: var(--ink); font: 500 14px/20px Roboto, Arial, sans-serif; white-space: nowrap; }
+    button:hover { background: var(--line); }
+    .made { background: var(--line); }
+    .made:hover { border-color: var(--grey); }
+    .new { background: none; border: 1px dashed var(--grey); color: var(--grey); }
+    .new:hover { color: var(--ink); }`);
   const button = el('button', { type: 'button', textContent: LABEL, onclick: press });
   pill.root.append(button);
+
+  // Before a press the button says which it will do: "made" opens the summary there is, "new" writes one.
+  const ICONS = { made: 'M3 4h10M3 8h10M3 12h6', new: 'M8 3v10M3 8h10' };
+  function face(label, kind = '', title = '') {
+    button.className = kind;
+    button.title = title;
+    button.replaceChildren(label);
+    if (!kind) return;
+    const svg = (name, attrs) => {
+      const e = document.createElementNS('http://www.w3.org/2000/svg', name);
+      for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+      return e;
+    };
+    const icon = svg('svg', { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6, 'aria-hidden': 'true' });
+    icon.append(svg('path', { d: ICONS[kind] }));
+    button.prepend(icon);
+  }
 
   const panel = island(`
     :host { display: block; margin: 0 0 24px; scroll-margin-top: 72px; }
@@ -131,16 +152,29 @@
   }
 
   // -- what the panel shows -----------------------------------------------------------
-  function hide() { run = null; repaint = () => {}; sendAll(); panel.host.remove(); rest(); }
-  // Nothing shown: the plain button, or word of a review that didn't save. It goes up again at the next press or leaving.
+  function hide() { run = null; repaint = () => {}; sendAll(); panel.host.remove(); box.replaceChildren(); rest(); peek(); }
+  // Nothing shown: what a press would do, or word of a review that didn't save. It goes up again at the next press or leaving.
   function rest() {
     const lost = [...drafts.values()].find(d => d.why);
-    button.textContent = lost ? 'Review not saved' : LABEL;
-    button.title = lost ? lost.title + ': ' + lost.why : '';
+    if (lost) face('Review not saved', '', lost.title + ': ' + lost.why);
+    else if (known === 'done') face(LABEL, 'made', 'Show the summary');
+    else if (known === 'none' || known === 'failed') face(LABEL, 'new', 'Write a summary (about a minute)');
+    else if (known) face(SAYS[known] + '…');
+    else face(LABEL); // not heard from the server
+  }
+  // Ask whether this video has a summary, without starting one.
+  async function peek() {
+    clearTimeout(peeking);
+    const id = video;
+    if (!id) return;
+    const said = await ask('state', id);
+    if (id !== video || run) return;
+    known = said.ok ? said.jobs[0].state : null;
+    rest();
+    if (known === 'writing' || known === 'fetching') peeking = setTimeout(peek, EVERY);
   }
   function show(label, ...what) {
-    button.textContent = label;
-    button.title = '';
+    face(label);
     box.replaceChildren(...what);
     place();
   }
@@ -161,6 +195,7 @@
       bar([el('strong', {}, does.filter(Boolean).join(', ')), ...why.map(w => el('div', {}, w))],
         p.grade && el('span', { className: 'grade ' + p.grade, title: "Claude's grade" }, p.grade)),
       p.expect ? el('p', { className: 'lede' }, p.expect) : '', ...story(raw, p), form(v));
+    face('Read summary', 'made'); // only here: a summary is on the page
   }
 
   // -- your review: the board's form (wl.html) without the note -------------------------
@@ -184,7 +219,8 @@
     });
   }
   function sendAll() { [...drafts.keys()].forEach(send); }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) sendAll(); });
+  // Back on the tab: it may have been summarized meanwhile, from the board or the Watch Later sync.
+  document.addEventListener('visibilitychange', () => { if (document.hidden) sendAll(); else if (!run) peek(); });
 
   function form(v) {
     const unsaved = drafts.get(v.id); // it failed to save before, and the summary was opened again
@@ -246,6 +282,8 @@
   // -- running it ---------------------------------------------------------------------
   let video = null; // the one this page is on
   let run = null;   // the button press being shown; a newer one, Hide or another video replaces it
+  let known = null; // the server's word on this video: done, none, failed, fetching or writing
+  let peeking;      // the next time to ask, while one is being written
 
   async function ask(what, id, body) {
     try { return await chrome.runtime.sendMessage({ ask: what, id, body }); }
@@ -256,12 +294,15 @@
 
   async function start() {
     const mine = run = { id: video };
-    working(SAYS.none);
+    if (known !== 'done') working(SAYS.none);
+    else if (box.firstChild) working('Opening'); // Try again
+    else face('Opening…', 'made'); // one already made just opens: no panel to wait in
     let next = 'run', first = true;
     for (;;) {
       const said = await ask(next, mine.id);
       if (run !== mine) return;
       const now = said.ok && next === 'state' ? said.jobs[0] : said;
+      known = now.ok ? now.state : null;
       if (now.ok && now.state === 'done') break;
       // Once it is under way, a server that is away for a moment is asked again.
       if (now.ok ? now.state === 'failed' : next === 'run' || !['away', 'rate_limited'].includes(now.error)) { failed(now.message); return; }
@@ -283,11 +324,11 @@
   // YouTube changes video without loading a page, and redraws as it likes: look twice a second.
   function place() {
     const id = location.pathname === '/watch' ? new URLSearchParams(location.search).get('v') : null;
-    if (id !== video) { video = id; hide(); }
+    if (id !== video) { video = id; known = null; hide(); }
     if (!id) return;
     const owner = document.querySelector('ytd-watch-metadata #top-row #owner');
     if (owner && pill.host.parentNode !== owner) owner.append(pill.host);
-    if (!run) return;
+    if (!run || !box.firstChild) return;
     const comments = document.querySelector('#below ytd-comments#comments');
     if (comments ? comments.previousElementSibling !== panel.host : !panel.host.isConnected) {
       if (comments) comments.before(panel.host);

@@ -5,8 +5,9 @@ For Edge and Chrome. It works with the Rundown server on your own computer, so
 
 ![The Rundown button beside Subscribe on a YouTube video](../docs/extension-button.webp)
 
-**A button on every video.** Press Rundown beside Subscribe. The video joins your list, Claude writes its summary, and
-it appears above the comments about a minute later. The times in it play that part of the video. Under it is a short
+**A button on every video.** Rundown, beside Subscribe, shows what a press will do: solid with a lines icon, the
+summary is already written and opens; dashed with a plus, there is none yet. Press that one and the video joins your
+list, Claude writes its summary, and it appears above the comments about a minute later. The times in it play that part of the video. Under it is a short
 review form: whether the summary was enough, how you finished it, and Finish. Then "Rank it" opens your board, where you
 say where it goes among the ones before. Each new summary uses your Claude subscription, the same as a pasted link.
 
@@ -32,6 +33,7 @@ After you pull a new version of Rundown, press reload on the extension's card, t
 ## What it can see
 
 - It runs on `www.youtube.com` and nowhere else.
+- On each video page it asks your Rundown whether that video has a summary.
 - It talks to YouTube and to your own Rundown, at `http://127.0.0.1:7778` or on your Tailscale network. There is no other
   server and no tracking.
 - It reads your Watch Later with the sign-in your browser already has. No password or cookie is stored or sent to
