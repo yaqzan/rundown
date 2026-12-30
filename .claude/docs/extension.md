@@ -86,3 +86,6 @@ For removals, answer `youtube.com` from `context.route` (a fake list page and `e
 touched. A fake list the library doesn't hold trips the wrong-account quiet, so set `next` in `sync.json` far ahead.
 For the sync, also patch `LIST` in `sync.js` to a public playlist (a channel's uploads, `UU...`), stub the transcript
 fetch in the copy, and compare what was added with yt-dlp's listing of the same playlist.
+For marking, fake `/feed/history` too: the first history read only lists, so a second one (drop `next` in `sync.json`,
+reload) is what marks. A route on all of `youtube.com` also starves the board's embedded player, which then throws
+`writeEmbed is not defined`: that one is the test's doing.
