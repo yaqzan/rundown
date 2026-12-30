@@ -367,7 +367,8 @@
   .listen:empty { display: none; }
   .player-audio { display: flex; align-items: center; gap: 10px; }
   .player-audio audio { flex: 1; min-width: 0; height: 40px; color-scheme: dark; }
-  .player-audio .speed { flex: none; min-width: 58px; height: 40px; border: 0; border-radius: 20px; background: var(--raised); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .player-audio .speed, .player-audio .voice { flex: none; min-width: 58px; height: 40px; border: 0; border-radius: 20px; background: var(--raised); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .player-audio .voice { max-width: 104px; padding: 0 8px; color: inherit; font-family: inherit; cursor: pointer; }
   .still { margin: 6px 0 0; }
   .still img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 12px; background: var(--raised); filter: brightness(.9); }
   .still button { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--grey); font: 15px Roboto, "Helvetica Neue", Arial, sans-serif; font-variant-numeric: tabular-nums; }
@@ -2259,6 +2260,7 @@
     const state = m && (m.event === 'onStateChange' ? m.info : m.event === 'infoDelivery' && m.info ? m.info.playerState : null);
     playerReady = true;
     if (state === 1 || state === 3 || (m && m.event === 'onError')) dropPoster(); // playing, about to, or it has something to say
+    if (state === 1 && playing && !playing.audio.paused) playing.audio.pause(); // one thing sounds at a time
     if (part && !part.sent) { startPart(); return; }
     followPart(m && m.info && m.info.currentTime);
     // A part played from the gist is still reading; only playing on past it is watching.
@@ -3252,6 +3254,7 @@
   let playing = null;       // {key, node, audio}
   let listenTimer = null;
   const SPEEDS = [1, 1.25, 1.5, 1.75];
+  const voiceName = id => { const n = id.split('_')[1] || id; return n[0].toUpperCase() + n.slice(1); }; // af_bella: Bella
   const kept = (name, otherwise) => { try { return JSON.parse(localStorage.getItem(name)) || otherwise; } catch (e) { return otherwise; } };
   const keep = (name, value) => { try { localStorage.setItem(name, JSON.stringify(value)); } catch (e) { /* storage blocked */ } };
   function stopListening() {
@@ -3272,8 +3275,9 @@
     const key = v.id + (long ? ' long' : '');
     let j;
     try {
-      const r = await (make ? apiFetch('/api/wl/listen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ video_id: v.id, long }) })
-        : apiFetch('/api/wl/listen?id=' + encodeURIComponent(v.id) + '&long=' + long));
+      const voice = kept('rundown-voice', ''); // picked on the player; none yet = the usual one
+      const r = await (make ? apiFetch('/api/wl/listen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ video_id: v.id, long, voice }) })
+        : apiFetch('/api/wl/listen?id=' + encodeURIComponent(v.id) + '&long=' + long + '&voice=' + encodeURIComponent(voice)));
       j = await r.json();
       if (!j.ok) j = { state: 'failed', message: j.message };
     } catch (e) { j = { state: make ? 'failed' : 'unreachable' }; }
@@ -3294,7 +3298,7 @@
     else $('listen').replaceChildren(); // unavailable: no voice on this computer
   }
   function play(v, long, j) {
-    const url = '/api/wl/audio?id=' + encodeURIComponent(v.id) + '&long=' + long + '&v=' + encodeURIComponent(j.voice + j.made);
+    const url = '/api/wl/audio?id=' + encodeURIComponent(v.id) + '&long=' + long + '&voice=' + encodeURIComponent(j.voice) + '&v=' + j.made;
     const node = document.createElement('div'), audio = document.createElement('audio'), speed = document.createElement('button');
     node.className = 'player-audio';
     audio.controls = true;
@@ -3304,22 +3308,32 @@
     let rate = SPEEDS.includes(kept('rundown-speed', 1)) ? kept('rundown-speed', 1) : 1;
     const paint = () => { speed.textContent = rate + '×'; speed.setAttribute('aria-label', 'Speed ' + rate); audio.playbackRate = audio.defaultPlaybackRate = rate; };
     speed.onclick = () => { rate = SPEEDS[(SPEEDS.indexOf(rate) + 1) % SPEEDS.length]; keep('rundown-speed', rate); paint(); };
-    const where = v.id + (long ? ' long' : '') + ' ' + j.voice;
+    // How far in, as a share of it: another voice takes a different time over the same words.
+    const where = v.id + (long ? ' long' : '');
     let noted = 0;
     audio.addEventListener('loadedmetadata', () => {
-      const at = kept('rundown-listened', {})[where];
+      const at = kept('rundown-listened', {})[where] * audio.duration;
       if (at && at < audio.duration - 5) audio.currentTime = at;
       paint();
     });
     audio.addEventListener('timeupdate', () => {
-      if (Math.abs(audio.currentTime - noted) < 3) return;
+      if (Math.abs(audio.currentTime - noted) < 3 || !audio.duration) return;
       noted = audio.currentTime;
-      keep('rundown-listened', { ...kept('rundown-listened', {}), [where]: Math.floor(noted) });
+      keep('rundown-listened', { ...kept('rundown-listened', {}), [where]: noted / audio.duration });
     });
     audio.addEventListener('ended', () => { const all = kept('rundown-listened', {}); delete all[where]; keep('rundown-listened', all); });
-    audio.addEventListener('play', () => onLockScreen(v, audio));
+    // One thing sounds at a time: this stops the video, and the video stops this (the player's messages, above).
+    audio.addEventListener('play', () => { tellPlayer({ event: 'command', func: 'pauseVideo', args: [] }); onLockScreen(v, audio); });
     paint();
     node.append(audio, speed);
+    if (j.voices.length > 1) {
+      const pick = document.createElement('select');
+      pick.className = 'voice';
+      pick.setAttribute('aria-label', 'Voice');
+      pick.append(...j.voices.map(id => new Option(voiceName(id), id, false, id === j.voice)));
+      pick.onchange = () => { keep('rundown-voice', pick.value); stopListening(); $('listen').replaceChildren(); askListen(v, long, true); };
+      node.append(pick);
+    }
     stopListening();
     playing = { key: v.id + (long ? ' long' : ''), node, audio };
     $('listen').replaceChildren(node);

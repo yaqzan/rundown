@@ -1644,27 +1644,28 @@ def wl_ask_opinion(body: _WlOpinionBody):
 class _WlListenBody(BaseModel):
     video_id: str
     long: bool = False
+    voice: str = ""   # one of wl/voice.json's; anything else is the usual one
 
 
-def _wl_listen(vid: str, long: bool, act) -> dict | JSONResponse:
+def _wl_listen(vid: str, long: bool, voice: str, act) -> dict | JSONResponse:
     if not _WL_VIDEO_ID_RE.match(vid or ""):
         return JSONResponse({"ok": False, "error": "bad_id", "message": "not a video id"}, status_code=400)
-    return {"ok": True, **act(_WL_ROOT, vid, long)}
+    return {"ok": True, **act(_WL_ROOT, vid, long, voice)}
 
 
 @app.get("/api/wl/listen")
-def wl_listen(id: str, long: bool = False):
-    return _wl_listen(id, long, listen.state)
+def wl_listen(id: str, long: bool = False, voice: str = ""):
+    return _wl_listen(id, long, voice, listen.state)
 
 
 @app.post("/api/wl/listen")
 def wl_ask_listen(body: _WlListenBody):
-    return _wl_listen(body.video_id, body.long, listen.ask)
+    return _wl_listen(body.video_id, body.long, body.voice, listen.ask)
 
 
 @app.get("/api/wl/audio")
-def wl_audio(id: str, long: bool = False):
-    made = listen.fresh(_WL_ROOT, id, long) if _WL_VIDEO_ID_RE.match(id or "") else None
+def wl_audio(id: str, long: bool = False, voice: str = ""):
+    made = listen.fresh(_WL_ROOT, id, long, listen.voice(_WL_ROOT, voice)) if _WL_VIDEO_ID_RE.match(id or "") else None
     if not made:
         return JSONResponse({"ok": False, "error": "not_found"}, status_code=404)
     return FileResponse(made, media_type="audio/mpeg", headers={"Cache-Control": "no-cache"})   # answers ranges: phones seek

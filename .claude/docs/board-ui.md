@@ -284,8 +284,9 @@ minutes ends first and doesn't).
 **Claude's take** (owner, 2026-12-30): under the summary, a button; pressed, a line saying it is being checked, then
 the take and its sources. One already written shows at once. Only on a video with a summary. The extension has the same.
 
-**Listen** (owner, 2026-12-30): over the summary, a button; then the browser's own player and a speed button (1 to
-1.75, kept on the device). It reads what is picked, Short or Long. One `<audio>` kept through redraws; leaving the video
+**Listen** (owner, 2026-12-30): over the summary, a button; then the browser's own player, a speed button (1 to
+1.75) and, with more than one in `voice.json`, a voice menu; both kept on the device. **One thing sounds at a time**
+(owner): Listen pauses the video, playing the video pauses Listen. It reads what is picked, Short or Long. One `<audio>` kept through redraws; leaving the video
 pauses it, another video drops it. A locked phone plays on, with title and picture on the lock screen and 15 s skips.
 Where you stopped is kept on the device. No button where `.venv-tts` is missing. Not in the extension.
 

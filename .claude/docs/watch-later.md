@@ -273,7 +273,13 @@ what is said: title and channel, the summary, "One more thing"; never the rating
   protection off for it.
 - The voice was picked blind in a tournament (`wl/voices/`, `make.py`). No estate-licensed Alan Watts voice was found
   (one search, 2026-12-30), and a real person is not to be cloned without one.
-- Not backfilled: `speak.py --all --apply` would take about 16 hours and 5 GB for 2,400 summaries.
+- **Voices** (`wl/voice.json`): the owner's four from the tournament, favourite first. The player switches between them
+  (owner: "a simple, quick switch up if I need a little bit of a fresh perspective"). Audio is in `wl/audio/`, or
+  `RUNDOWN_AUDIO_DIR` in `.env` (here the B: drive).
+- **Backfill**: the "Rundown Audio" task (`ops/windows/install-audio-task.ps1`, at logon and daily) runs
+  `speak.py --all --apply`: every summary and long version, the favourite voice for all of them before the next voice
+  (owner: "that way we always have one voice available earlier"). One voice is about 15 h and 5 GB, four about 60 h and
+  19 GB; no tokens. Several at once is no faster (about 11 times real time either way). Log: `wl/speak.log`.
 
 ## Calibration principles (do not regress)
 
