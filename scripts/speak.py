@@ -36,6 +36,11 @@ def wanted(a: argparse.Namespace) -> list[tuple[str, str, bool]]:
             if listen.pages(ROOT, v, long) and not listen.fresh(ROOT, v, long, n)]
 
 
+def changed() -> list[int]:
+    """Moves when a summary is added or written again (they are put in place whole, never edited)."""
+    return [(ROOT / d).stat().st_mtime_ns for d in ("summaries", "long") if (ROOT / d).exists()]
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("ids", nargs="*")
@@ -60,8 +65,15 @@ def main() -> int:
     speakers = {}   # by language: a voice's first letter
     pause = np.zeros(int(RATE * 0.35), dtype=np.float32)
     listen.folder(ROOT).mkdir(parents=True, exist_ok=True)
-    failed = 0
-    for n, (name, video_id, long) in enumerate(todo, 1):
+    seen, failed, n = changed(), set(), 0
+    while todo:
+        # A summary written or rewritten during a run of days must not wait for the other voices: the list is
+        # drawn up again, which puts it back at the front (about a minute on a whole library).
+        if a.all and changed() != seen:
+            seen = changed()
+            todo = [job for job in wanted(a) if job not in failed]
+            continue
+        name, video_id, long = todo.pop(0)
         try:
             if listen.fresh(ROOT, video_id, long, name):
                 continue   # made at a press meanwhile
@@ -76,10 +88,11 @@ def main() -> int:
             sf.write(part, np.concatenate(sound), RATE, format="MP3")
             os.utime(part, (written, written))
             part.replace(out)
-            print(f"{n} of {len(todo)}  {datetime.now():%H:%M}  {name}  {video_id}{' long' if long else ''}  "
+            n += 1
+            print(f"{n} made, {len(todo)} to go  {datetime.now():%H:%M}  {name}  {video_id}{' long' if long else ''}  "
                   f"{sum(map(len, sound)) / RATE / 60:.1f} min", flush=True)
         except Exception as e:  # noqa: BLE001 - the next video may be fine
-            failed += 1
+            failed.add((name, video_id, long))
             print(f"FAILED {video_id} {name}: {type(e).__name__}: {e}", flush=True)
     return 1 if failed else 0
 
