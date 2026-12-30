@@ -357,6 +357,12 @@
   .story ol.tall li > strong:first-child { display: block; margin-bottom: 4px; font: 700 19px/1.4 Roboto, "Helvetica Neue", Arial, sans-serif; text-wrap: balance; }
   .story ol li::marker { font: 700 17px Roboto, "Helvetica Neue", Arial, sans-serif; color: var(--grey); }
   .story code { font: 16px ui-monospace, Consolas, monospace; }
+  /* Claude's take, under the summary: the same reading face, its own heading */
+  .said { padding-top: 22px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 18px; font: 20px/1.66 var(--serif); overflow-wrap: break-word; }
+  .said p { margin: 0; text-wrap: pretty; }
+  .said h3 { margin: 0; font: 700 19px/1.3 Roboto, "Helvetica Neue", Arial, sans-serif; }
+  .said .sources { font: 14.5px/2 Roboto, "Helvetica Neue", Arial, sans-serif; color: var(--grey); }
+  .opinion .status { margin-bottom: 10px; }
   .still { margin: 6px 0 0; }
   .still img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 12px; background: var(--raised); filter: brightness(.9); }
   .still button { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--grey); font: 15px Roboto, "Helvetica Neue", Arial, sans-serif; font-variant-numeric: tabular-nums; }
@@ -633,6 +639,7 @@
     .verdict .wayicon { width: 48px; height: 48px; }
     .story { gap: 20px; font-size: 18.5px; }
     .story .opener { font-size: 22.5px; }
+    .said { font-size: 18.5px; }
     .player, .still, .aside { margin-left: -16px; margin-right: -16px; } /* pictures edge to edge */
     .player { width: auto; border-radius: 0; }
     .still img, .aside { border-radius: 0; }
@@ -1323,6 +1330,20 @@
   const GUESS_SCORE = { S: 68, A: 57, B: 43, C: 31, D: 20 }; // the middle of each grade
   const FRESH = 6;      // points for a video saved this month, half of it a year later, and so on
   const LEAN = 8;       // points a video's channel and tags can give or take together
+  // Out of date (wl/shelf.json, owner 2026-12-30): nothing for one shelf life after upload, then STALE points for
+  // each further one, about two grades at most. "lasting", and one not asked about yet, lose nothing.
+  const SHELF_DAYS = { fast: 60, slow: 730 };
+  const STALE = 8, STALE_MOST = 24;
+  function staleness(v) {
+    // No upload date: it is at least as old as its save.
+    const saved = /^(\d{4})-(\d\d)/.exec(v.inferred_added || '');
+    const life = SHELF_DAYS[v.shelf], d = /^(\d{4})(\d\d)(\d\d)$/.exec(v.upload_date || '') || saved && [0, saved[1], saved[2], 1];
+    if (!life || !d) return 0;
+    const age = (Date.now() - Date.UTC(+d[1], d[2] - 1, +d[3])) / 864e5;
+    return Math.min(STALE_MOST, STALE * Math.max(0, age / life - 1));
+  }
+  // Does it entertain? null where nobody has said (no summary yet).
+  const entertains = v => v.post && v.post.purpose && v.post.purpose.length ? v.post.purpose.includes('entertainment') : null;
   let shown = { draw: new Date().toDateString(), sunk: {}, lean: {} };
   try { shown = JSON.parse(localStorage.getItem('rundown-shown')) || shown; } catch (e) { /* none kept */ }
   let drawn = '';       // the draw the page is in
@@ -1358,7 +1379,7 @@
       const [y, m] = (v.inferred_added || '').split('-').map(Number);
       return y && m ? FRESH * Math.pow(.5, Math.max(0, (now.getFullYear() - y) * 12 + now.getMonth() + 1 - m) / 12) : 0;
     };
-    const luck = new Map(open.map(v => [v, (score(v) + lean(v) + fresh(v) - SINK * (shown.sunk[v.id] || 0)) / LOOSE - Math.log(-Math.log(chance(seed + v.id)))]));
+    const luck = new Map(open.map(v => [v, (score(v) + lean(v) + fresh(v) - staleness(v) - SINK * (shown.sunk[v.id] || 0)) / LOOSE - Math.log(-Math.log(chance(seed + v.id)))]));
     const main = open.slice().sort((a, b) => luck.get(b) - luck.get(a));
     const isWildcard = v => isRead(v) && !isGone(v) && (effectiveGrade(v) === 'B' || (perChannel[v.channel] === 1 && 'AC'.includes(effectiveGrade(v))));
     const pool = open.filter(isWildcard).map(v => [chance(seed + 'wild ' + v.id), v]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
@@ -1366,7 +1387,10 @@
     wild = new Set();
     const take = from => {
       const near = new Set(out.slice(1 - RUN).map(v => v.channel).filter(Boolean));
-      let i = from.findIndex(v => !used.has(v) && !near.has(v.channel));
+      // Entertaining and not take turns (owner, 2026-12-30), while there is one of the other kind to take.
+      const last = out.length ? entertains(out[out.length - 1]) : null;
+      let i = from.findIndex(v => !used.has(v) && !near.has(v.channel) && (last === null || entertains(v) !== last));
+      if (i < 0) i = from.findIndex(v => !used.has(v) && !near.has(v.channel));
       if (i < 0) i = from.findIndex(v => !used.has(v));
       if (i < 0) return null;
       used.add(from[i]);
@@ -3196,6 +3220,7 @@
     if (v.has_gist) {
       html += (v.post && v.post.expect ? '<p class="lede">' + esc(v.post.expect) + '</p>' : '') + meta +
         needHTML(v) + lengthsHTML(v) + '<div class="story" id="readBody"><p class="dim">Loading the gist…</p></div>' +
+        '<div class="opinion" id="opinion"></div>' +
         '<div class="meters" id="meters">' + metersHTML(v) + '</div>';
     } else {
       html += (v.pitch ? '<p class="lede">' + esc(v.pitch) + '</p>' : '') +
@@ -3211,7 +3236,35 @@
     placeHead();
     renderParts(v);
     renderReview(v);
-    if (v.has_gist) fillGist(id);
+    if (v.has_gist) { fillGist(id); askOpinion(id); }
+  }
+
+  // Claude's take (owner, 2026-12-30): written only when asked for, then kept. Looking costs nothing.
+  let opinionTimer = null;
+  async function askOpinion(id, write) {
+    clearTimeout(opinionTimer);
+    let j;
+    try {
+      const r = await (write ? apiFetch('/api/wl/opinion', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ video_id: id }) })
+        : apiFetch('/api/wl/opinion?id=' + encodeURIComponent(id)));
+      j = await r.json();
+      if (!j.ok) j = { state: 'failed', message: j.message };
+    } catch (e) { j = { state: write ? 'failed' : 'unreachable', message: "Couldn't reach Rundown." }; }
+    if (selectedId !== id || !$('opinion')) return; // another video meanwhile
+    $('opinion').innerHTML = opinionHTML(j);
+    // A look that didn't get through is tried again: the take may be on its way.
+    if (j.state === 'writing' || j.state === 'unreachable') opinionTimer = setTimeout(askOpinion, 4000, id);
+  }
+  function opinionHTML(j) {
+    if (j.state === 'writing') return '<p class="dim" role="status">Claude is checking it over. About half a minute.</p>';
+    if (j.state === 'done') {
+      const links = j.sources.filter(u => /^https?:\/\//i.test(u)).map(u =>
+        '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(u.replace(/^https?:\/\/(www\.)?/i, '').split('/')[0]) + '</a>');
+      return '<section class="said"><h3>Claude’s take</h3>' + j.take.split(/\n{2,}/).map(p => '<p>' + esc(p) + '</p>').join('') +
+        (links.length ? '<p class="sources">Sources: ' + links.join(', ') + '</p>' : '') + '</section>';
+    }
+    return (j.state === 'failed' ? '<p class="status" role="status">' + esc(j.message) + '</p>' : '') +
+      '<button type="button" class="big" data-action="opinion">' + (j.state === 'failed' ? 'Try again' : 'Claude’s take') + '</button>';
   }
 
   // A long video that had a short summary has a long one beside it (wl/long). Where you stopped in a long one is kept
@@ -3414,6 +3467,7 @@
       case 'retry': fillGist(v.id); break;
       case 'short': case 'long': pickLength(v, act.dataset.action === 'long'); break;
       case 'copy': copyLink(act); break;
+      case 'opinion': act.disabled = true; askOpinion(v.id, true); break;
     }
   });
   $('reader').addEventListener('input', e => {

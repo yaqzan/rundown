@@ -65,6 +65,8 @@ finish later is slotted in among them.
 The list is shuffled once a day, best videos most often, and what you pass over sinks. Paste a YouTube link in the search box and it
 opens that video, or queues it: it is summarized in the background while you carry on.
 
+Under a summary, **Claude's take** is a button: press it and Claude says what it makes of the video, checked on the web.
+
 ## What's yours stays yours
 
 | where | what's in it |

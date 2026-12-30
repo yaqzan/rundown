@@ -71,6 +71,8 @@
     ol { padding-left: 2em; } ol.tall li + li { margin-top: 18px; } ol.tall li > strong:first-child { display: block; }
     li::marker { color: var(--grey); }
     a { color: var(--link); }
+    .opinion { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+    .ask { height: 40px; padding: 0 20px; border-radius: 20px; background: var(--line); font-weight: 500; font-size: 15px; }
     .time { padding: 1px 8px; border-radius: 6px; background: var(--fill); color: var(--onfill); font-size: 14px; font-weight: 700; }
     .form { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 10px 28px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 14px; line-height: 20px; }
     .row { display: flex; align-items: center; gap: 4px; }
@@ -194,8 +196,28 @@
     show('Read summary',
       bar([el('strong', {}, does.filter(Boolean).join(', ')), ...why.map(w => el('div', {}, w))],
         p.grade && el('span', { className: 'grade ' + p.grade, title: "Claude's grade" }, p.grade)),
-      p.expect ? el('p', { className: 'lede' }, p.expect) : '', ...story(raw, p), form(v));
-    face('Read summary', 'made'); // only here: a summary is on the page
+      p.expect ? el('p', { className: 'lede' }, p.expect) : '', ...story(raw, p), opinion(v.id), form(v));
+  }
+
+  // -- Claude's take: written only at the button, then kept (wl.html has the same) -------
+  function opinion(id) {
+    const holder = el('div', { className: 'opinion' });
+    async function look(write) {
+      const got = await ask(write ? 'askOpinion' : 'opinion', id);
+      if (write ? id !== video : !holder.isConnected || id !== video) return;
+      const state = got.ok ? got.state : write ? 'failed' : 'away';
+      const press = label => el('button', { type: 'button', className: 'ask', onclick: e => { e.target.disabled = true; look(true); } }, label);
+      if (state === 'writing') holder.replaceChildren(el('p', { className: 'says', role: 'status' }, 'Claude is checking it over. About half a minute.'));
+      else if (state === 'done') {
+        const links = got.sources.filter(u => /^https?:\/\//i.test(u)).flatMap((u, i) => [i ? ', ' : 'Sources: ',
+          el('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, u.replace(/^https?:\/\/(www\.)?/i, '').split('/')[0])]);
+        holder.replaceChildren(el('h3', {}, 'Claude’s take'), ...got.take.split(/\n{2,}/).map(t => el('p', {}, t)), el('p', { className: 'says' }, ...links));
+      } else if (state === 'failed') holder.replaceChildren(el('p', { className: 'says', role: 'status' }, got.message || 'That didn’t work.'), press('Try again'));
+      else if (state === 'none') holder.replaceChildren(press('Claude’s take'));
+      if (state === 'writing' || state === 'away') setTimeout(() => { if (holder.isConnected) look(); }, EVERY);
+    }
+    look();
+    return holder;
   }
 
   // -- your review: the board's form (wl.html) without the note -------------------------
@@ -290,7 +312,14 @@
     catch (e) { return { ok: false, message: 'The Rundown extension was updated. Reload this page.' }; }
   }
   function toPanel() { panel.host.scrollIntoView({ behavior: 'smooth' }); }
-  function press() { place(); if (run) toPanel(); else { sendAll(); start(); } }
+  // A press opens the summary, the next one shuts it. One that arrived after a wait hasn't been shown: that press goes to it.
+  function press(e) {
+    if (e.detail > 1) return; // a double click would open it and shut it again
+    place();
+    if (!run) { sendAll(); start(); }
+    else if (run.unread) { run.unread = false; face('Hide summary', 'made'); toPanel(); }
+    else hide();
+  }
 
   async function start() {
     const mine = run = { id: video };
@@ -318,6 +347,8 @@
     if (run !== mine) return;
     if (!got.ok) { failed(got.message || "The summary couldn't be read."); return; }
     summary({ ...got.video, board: got.base }, got.gist);
+    mine.unread = !first;
+    face(first ? 'Hide summary' : 'Read summary', 'made'); // only here: a summary is on the page
     if (first) toPanel(); // it was there already; after a wait, the page stays where you are
   }
 

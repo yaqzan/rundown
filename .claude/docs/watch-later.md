@@ -35,6 +35,9 @@ stage is resumable and rerunnable.
 | shown.json, events.jsonl | rundown/shown.py | what the feed passed over (today's draw), and every showing, opening, finish and grade (what "For you" leans on) |
 | leaving.json | board + scripts/leaving.py | videos the owner confirmed for removal from YouTube's list, kept there, or that are removed |
 | tag-list.json | the owner's approved list (2026-12-24), by hand | shelf -> tag -> what it covers: the only tags there are, and the order of the Topics tab |
+| shelf.json | gist_write / by hand | video id -> `fast`, `slow` or `lasting`: how soon it goes out of date. An entry is never written over |
+| opinions/<id>.json | gist_write --opinion | Claude's take on one summary (below) |
+| opinion-manner.md | by hand | takes you liked, as examples of the manner; private, like manner.md |
 | tag-icons.json | by hand | tag -> `{icon, svg}`: what goes inside a 24x24 svg (Lucide, ISC), one per tag, for the watch page. A tag added to the list wants one here |
 | tags.json | gist_write / by hand | video id -> its tags, main one first; `[]` = none fits. An entry is never written over |
 | long/NNNN-<id>.md | gist_write --long | the long version beside a short summary: only text, a `## ` line over each chapter |
@@ -240,6 +243,22 @@ Which video said what comes from the reading, never from the joining step.
 - **post supplants pre**: once a gist exists its verdicts replace tiers.csv
   values everywhere (the first guess is in the grade box tooltip).
 - `/gist-run` skill: runs `gist_write.py` over many videos, then the grades.
+
+## Claude's take (owner, 2026-12-30)
+
+What Claude itself thinks of a summary, **only when a button is pressed**, on the board and in the extension; never
+backfilled, never on the public side. `rundown/opinions.py` runs `gist_write.py --opinion <id> --apply` behind the
+request; the answer is kept, so asking again costs nothing. Delete the file to have it written again.
+- `prompts/opinion.md` + `wl/opinion-manner.md`, **Sonnet 5.6 at medium effort with web search**, about 30 s and
+  $0.10-0.25 at API prices. Picked blind in four rounds (`wl/prose/claude-take/`): Sonnet over Opus 4.6, Opus 5.6 and
+  Fable 5.2 for flow and a digestible length; with example takes over without ("elegantly, simply"). They asked for
+  "elegance rather than simplicity", so don't ask it for short or plain sentences.
+
+## Shelf life (owner, 2026-12-30: "do it for all the videos")
+
+`shelf.json`, asked once per video by title, channel and subtitle (`shelve`, `prompts/shelf.md`, Sonnet, 150 a
+call). Every writing run does new ones after tagging; `--shelf --apply` does all that are missing (the first 2,446 took
+17 calls, 230k tokens, under 1% of the weekly limit). "For you" sinks stale ones (board-ui.md); nothing else reads it.
 
 ## Calibration principles (do not regress)
 

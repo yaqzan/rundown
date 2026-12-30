@@ -7,6 +7,8 @@
     python scripts/gist_write.py --grades --apply    # grade every summary against the others
     python scripts/gist_write.py --heads --apply     # headlines for closing paragraphs that have none
     python scripts/gist_write.py --tags --apply      # tag every video that isn't tagged yet
+    python scripts/gist_write.py --shelf --apply     # how soon each goes out of date, for those not asked about yet
+    python scripts/gist_write.py --opinion <video_id> --apply   # Claude's take on one (the board's button does this)
     python scripts/gist_write.py --numbered 50 --apply   # that many prose summaries of list videos (wl/lists.json) made numbered
     python scripts/gist_write.py --long 50 --apply   # a long version beside that many short summaries of long videos (wl/long/)
 
@@ -161,8 +163,9 @@ def _put(path: Path, text: str) -> None:
 
 
 def ask(system: str, user: str, schema: dict, model: str, images: list[bytes] = (), web: bool = False,
-        effort: str | None = None) -> dict:
-    """One call in an empty folder, with no settings and no MCP: the transcript is a stranger's text."""
+        effort: str | None = None, once: bool = False, spent: list | None = None) -> dict:
+    """One call in an empty folder, with no settings and no MCP: the transcript is a stranger's text.
+    `once`: nothing is cached for a second call, which halves what a lone one costs. `spent` gets the call's usage."""
     content = [{"type": "image", "source": {"type": "base64", "media_type": "image/jpeg",
                                             "data": base64.b64encode(i).decode()}} for i in images]
     content.append({"type": "text", "text": user})
@@ -178,7 +181,7 @@ def ask(system: str, user: str, schema: dict, model: str, images: list[bytes] = 
                  "--output-format", "stream-json", "--verbose", "--json-schema", json.dumps(schema)],
                 input=json.dumps({"type": "user", "message": {"role": "user", "content": content}}) + "\n",
                 capture_output=True, text=True, encoding="utf-8", cwd=folder, timeout=900,
-                env={k: v for k, v in os.environ.items() if k != "CLAUDECODE"},
+                env={**{k: v for k, v in os.environ.items() if k != "CLAUDECODE"}, **({"DISABLE_PROMPT_CACHING": "1"} if once else {})},
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         except (OSError, subprocess.TimeoutExpired) as e:
             raise ClaudeDown(f"{type(e).__name__}: {str(e)[:200]}") from None
@@ -194,6 +197,8 @@ def ask(system: str, user: str, schema: dict, model: str, images: list[bytes] = 
         its_own = data is not None and (not data.get("is_error")
                                         or re.search(r"too long|safeguards|usage policy|legal/aup|can't help with this|structured output", said, re.I))
         raise (ValueError if its_own else ClaudeDown)(said)
+    if spent is not None:
+        spent.append((data.get("total_cost_usd") or 0, data.get("usage") or {}))
     return data["structured_output"]
 
 
@@ -833,11 +838,84 @@ def tag_videos(rows: dict[str, dict], most: int | None = None) -> int:
     return failed
 
 
+SHELVES = ("fast", "slow", "lasting")
+
+
+def shelve(rows: dict[str, dict], most: int | None = None) -> int:
+    """How soon each video goes out of date, for For you (owner, 2026-12-30): wl/shelf.json, asked once per video by
+    title. An entry is never written over, so one changed by hand stays. Returns how many calls failed."""
+    have = _json(ROOT / "shelf.json")
+    new = [v for v, r in rows.items() if r["title"] and v not in have]
+    new = sorted(new, key=lambda v: int(rows[v].get("wl_rank") or 0))[:most]
+    if not new:
+        return 0
+    pages = {p.stem.split("-", 1)[1]: p for p in (ROOT / "summaries").glob("*-*.md")}
+    spent: list = []
+
+    def line(n: int, v: str) -> str:
+        about = ratings_in(pages[v]).get("expect") if v in pages else ""
+        return f"{n}. {rows[v]['title']} ({rows[v]['channel']})" + (f" - {about}" if about else "")
+
+    def some(batch: list[str]) -> int:
+        answers = ask(_prompt("shelf.md"), "\n".join(line(n, v) for n, v in enumerate(batch)), _object(videos=_list(
+            n={"type": "integer"}, shelf={"enum": list(SHELVES)})), CHECKER, once=True, spent=spent)["videos"]
+        added = 0
+        with TAGGING:
+            done = _json(ROOT / "shelf.json")
+            for a in answers:
+                if 0 <= a["n"] < len(batch) and batch[a["n"]] not in done:
+                    done[batch[a["n"]]] = a["shelf"]
+                    added += 1
+            lines = ",\n".join(f"{json.dumps(v)}: {json.dumps(s)}" for v, s in done.items())
+            _put(ROOT / "shelf.json", "{\n" + lines + "\n}\n")
+        return added
+
+    added = failed = 0
+    with ThreadPoolExecutor(4) as pool:
+        for job in [pool.submit(some, new[k:k + TAG_PER_CALL]) for k in range(0, len(new), TAG_PER_CALL)]:
+            try:
+                added += job.result()
+            except (ClaudeDown, ValueError) as e:
+                failed += 1
+                print(f"a batch not dated: {e}")
+    tokens = [sum(u.get(k) or 0 for _, u in spent for k in keys) for keys in (
+        ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"), ("output_tokens",))]
+    print(f"{added} of {len(new)} videos given a shelf life; {len(spent)} calls, {tokens[0]:,} tokens in, "
+          f"{tokens[1]:,} out, ${sum(c for c, _ in spent):.2f} at API prices")
+    return failed
+
+
+OPINIONS = "opinions"   # wl/opinions/<id>.json
+
+
+def opinion(video_id: str) -> None:
+    """Claude's take on one summary, when the owner presses for it (rundown/opinions.py). The brief, model and effort
+    are the ones they picked blind (2026-12-30); the examples are takes they liked, in wl/ like manner.md."""
+    row = index_rows()[video_id]
+    page = next((ROOT / "summaries").glob(f"*-{video_id}.md")).read_text(encoding="utf-8").split("**RATINGS**")[0].strip()
+    said = (ROOT / row["transcript_file"]).read_text(encoding="utf-8")
+    examples = ROOT / "opinion-manner.md"
+    system = _prompt("opinion.md") + (f"\n\n{examples.read_text(encoding='utf-8').strip()}" if examples.exists() else "")
+    got = ask(system, f"Title: {row['title']}\nChannel: {row['channel']}\nUploaded: {row['upload_date']}\n"
+                      f"Today: {datetime.now():%Y%m%d}\n\n===== TRANSCRIPT =====\n\n{said}\n\n"
+                      f"===== SUMMARY THE READER SAW (its \"One more thing\" was added by another writer and is not from "
+                      f"the video) =====\n\n{page}",
+              _object(take=TEXT, sources={"type": "array", "items": TEXT}), WRITER, web=True, effort="medium", once=True)
+    if not got["take"].strip():
+        raise ValueError("an empty take")
+    (ROOT / OPINIONS).mkdir(exist_ok=True)
+    _put(ROOT / OPINIONS / f"{video_id}.json", json.dumps(
+        {"take": got["take"].strip(), "sources": got["sources"], "model": WRITER,
+         "made": datetime.now().isoformat(timespec="seconds")}, ensure_ascii=False, indent=1))
+
+
 def tag_new() -> None:
-    try:
-        tag_videos(index_rows(), TAG_PER_RUN)
-    except Exception as e:  # noqa: BLE001 - never the run's exit code; the next run tries again
-        print(f"new videos not tagged this time: {type(e).__name__}: {e}")
+    """What every writing run does for videos new to the list: tags and shelf life."""
+    for what, do in (("tagged", tag_videos), ("given a shelf life", shelve)):
+        try:
+            do(index_rows(), TAG_PER_RUN)
+        except Exception as e:  # noqa: BLE001 - never the run's exit code; the next run tries again
+            print(f"new videos not {what} this time: {type(e).__name__}: {e}")
 
 
 def todo(a: argparse.Namespace) -> list[tuple[str, dict]]:
@@ -875,6 +953,8 @@ def main() -> int:
     p.add_argument("--grades", action="store_true")
     p.add_argument("--heads", action="store_true")
     p.add_argument("--tags", action="store_true")
+    p.add_argument("--shelf", action="store_true")
+    p.add_argument("--opinion", action="store_true")
     p.add_argument("--numbered", type=int, nargs="?", const=0)
     p.add_argument("--long", type=int, nargs="?", const=0)
     p.add_argument("--apply", action="store_true")
@@ -892,6 +972,23 @@ def main() -> int:
             return 3 if tag_videos(index_rows()) else 0
         done = _json(ROOT / "tags.json")
         print(f"{sum(v not in done for v in index_rows())} to tag (DRY RUN, --apply to tag)")
+        return 0
+    if a.shelf:
+        if a.apply:
+            return 3 if shelve(index_rows()) else 0
+        done = _json(ROOT / "shelf.json")
+        print(f"{sum(v not in done for v in index_rows())} without a shelf life (DRY RUN, --apply to set them)")
+        return 0
+    if a.opinion:
+        if not a.apply:
+            print(f"{len(a.ids)} takes to write (DRY RUN, --apply to write)")
+            return 0
+        for vid in a.ids:
+            try:
+                opinion(vid)
+            except Exception as e:  # noqa: BLE001 - whoever pressed the button reads why
+                print(f"FAILED {vid}: {type(e).__name__}: {e}")
+                return 1
         return 0
     videos = todo(a)
     if a.apply:

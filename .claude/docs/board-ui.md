@@ -145,6 +145,10 @@ The phone reaches this computer over Tailscale, sometimes through a relay, so by
   `wl/events.jsonl`, `LEAN` points at most), from the next day on. Nothing until there is enough to go on.
   **Recent saves come up a little more** (owner, 2026-12-23: "favor recency slightly on top of claude's ratings"): `FRESH`
   points by save month, halving each year. Only here, not in Best first.
+  **Out of date sinks** (owner, 2026-12-30): after one shelf life from upload, or from the save where no upload date is known (`fast` 60 days, `slow` 2 years,
+  watch-later.md "Shelf life") a video loses `STALE` points for each further one, `STALE_MOST` at most. Only here.
+  **Entertaining and not take turns** (owner, 2026-12-30): a card differs from the one before in whether its
+  summary's `purpose` has `entertainment`; an unread one can follow either.
 - **Best first**: done videos sink, then grade, then the user's own grades, then `post.score`, the
   `reader_score` the grade was cut from. It used to be the July guess from the title (`tiers.csv`), which put the
   right videos in S in the wrong order. Unread ones come last in a grade, by that guess. In Done,
@@ -277,6 +281,9 @@ read the same format: change all three together.
 comes back as a tiny grey picture, not an error). "Play from" plays on without a stop, so 30 seconds of it counts as watched (a video under two
 minutes ends first and doesn't).
 
+**Claude's take** (owner, 2026-12-30): under the summary, a button; pressed, a line saying it is being checked, then
+the take and its sources. One already written shows at once. Only on a video with a summary. The extension has the same.
+
 **Nothing is pinned to the bottom** (owner, 2026-12-22: the bar "takes up so much space for utility that isnt
 needed"). No YouTube button either: the player has its own link.
 
@@ -355,7 +362,7 @@ Storage and maths: watch-later.md "Ranking". The screen is Arbiter's `RankPage.t
 
 `/api/wl/`: search (`rundown/search.py`: SQLite full text in `wl/search.db`, a cache that rebuilds in seconds; same
 rule as the list, a file edited in place needs one added), list (mtime-cached merge of all wl/ files incl. parsed gist RATINGS as `post{}` + wpm +
-ranks), rate, eval, queue, gist, excerpt, shown, leaving, clear, page, rank, unrank. Auth =
+ranks), rate, eval, queue, opinion, gist, excerpt, shown, leaving, clear, page, rank, unrank. Auth =
 own devices only (`_own_device`), or `X-API-Key` when a key is set, on the whole prefix. Gist parsing: LAST json fence wins; malformed file = no `post`,
 never a 500.
 

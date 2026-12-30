@@ -9,6 +9,8 @@ and maybe display it underneath right above the comments." An unpacked Manifest 
   toggle it"): solid with a lines icon = the summary is there; dashed with a plus = a press writes one; while one is
   written it says so; plain = no word from the server. `peek()` only asks `GET /api/wl/run`, on each video and on
   coming back to the tab.
+  A second press shuts the panel ("Hide summary"; owner, 2026-12-30: "Yes, close it"). After a wait it says "Read
+  summary" and the first press goes to it instead.
 - **Only `background.js` talks to the server.** Its requests carry `Sec-Fetch-Site: none` because of
   `host_permissions`, so `_own_device` lets them in as it is. A fetch from `content.js` counts as YouTube's and gets
   a 403: don't loosen the lock for it. (YouTube's own scripts could still press its buttons and read the panel; accepted.)
@@ -19,6 +21,8 @@ and maybe display it underneath right above the comments." An unpacked Manifest 
 - The board's rules on parts hold here too (board-ui.md "Parts worth watching"): only parts the server passed are
   buttons, and none show for `unnecessary` or `watch_whole`. The summary reader is a small copy of wl.html's: a
   change to the summary format touches both.
+- **Claude's take** (watch-later.md) is a button under the summary, as on the board: `GET /api/wl/opinion` shows one
+  already written, `POST` writes it, only at the press.
 - **Your review** (owner, 2026-12-25: "more concise, no text input or anything"): Summary (`watch_need`), How
   (`consumed_via`), Finish, then "Rank it" (the board at `/wl#rank=<id>`). No grade or scores (owner, 2026-12-27). No note, averages or explanations: don't add them. It stores what the
   board's form stores and follows its rules (board-ui.md "Your review"): nothing sent per tap; all of it at Finish, or on Hide,

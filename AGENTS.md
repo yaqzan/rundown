@@ -84,6 +84,7 @@ watch-later.md "Data location".
 - `rundown/prompts/gist.md` — the Phase-4 gist prompt contract (RATINGS json); the funnel in `gist_write.py` uses `summary.md` + `manner.md` (the owner's own is `wl/manner.md`), `numbered.md` (list videos), `long.md` + `ear.md` (long ones), `verdict.md`, `parts.md`, `take.md`, `headline.md`, `subtitle.md`.
 - `rundown/server.py` — FastAPI: extraction API + the whole /wl board API.
 - `rundown/public.py` — the public address: one read-only page per video, rendered here.
+- `rundown/opinions.py` — Claude's take on a summary, written only when its button is pressed.
 - `rundown/static/wl.html` — the board (single file, vanilla JS).
 - `rundown/static/fonts/` — the pages' fonts and their licences.
 - `rundown/static/jobs.js` — pasted links being summarized in the background, on the board and the paste page.
@@ -94,7 +95,7 @@ watch-later.md "Data location".
 - `rundown/search.py` — search inside summaries and transcripts (SQLite full text, `wl/search.db`, a cache).
 - `rundown/saved.py` — the phone's share button and pasted links: one video onto the list (share: transcript in the background).
 - `scripts/gist_write.py` — summaries through `claude -p`; `rundown/summarize.py` runs it on a pasted or shared link,
-  the "Rundown Gists" task daily on what that missed; each run also tags new videos.
+  the "Rundown Gists" task daily on what that missed; each run also tags new videos and gives each a shelf life; `--opinion` writes a take.
 - `scripts/gist_retell.py` — writes older summaries afresh the way new ones are, keeping the rest of the page. `scripts/gist_voice.py`, which only edited
   them (`voice-edit.md`, `voice-read.md`), came before it.
 - `rundown/ranks.py` + `rundown/recelo.py` — your ranking of finished videos on three axes (rounds of six, then

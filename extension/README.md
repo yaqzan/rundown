@@ -6,8 +6,8 @@ For Edge and Chrome. It works with the Rundown server on your own computer, so
 ![The Rundown button beside Subscribe on a YouTube video](../docs/extension-button.webp)
 
 **A button on every video.** Rundown, beside Subscribe, shows what a press will do: solid with a lines icon, the
-summary is already written and opens; dashed with a plus, there is none yet. Press that one and the video joins your
-list, Claude writes its summary, and it appears above the comments about a minute later. The times in it play that part of the video. Under it is a short
+summary is already written and opens (press again to close it); dashed with a plus, there is none yet. Press that one and the video joins your
+list, Claude writes its summary, and it appears above the comments about a minute later. The times in it play that part of the video. **Claude's take**, under it, is pressed for what Claude itself makes of the video. Then a short
 review form: whether the summary was enough, how you finished it, and Finish. Then "Rank it" opens your board, where you
 say where it goes among the ones before. Each new summary uses your Claude subscription, the same as a pasted link.
 

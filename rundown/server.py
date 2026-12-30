@@ -23,6 +23,7 @@ Endpoints:
                              watched:true in the same body also marks the video consumed (increment 15)
   POST /api/wl/queue       - add/remove a video from wl/gist-queue.json's pending queue
   GET/POST /api/wl/run     - a pasted link end to end: keep the transcript, write the summary; how it is going
+  GET/POST /api/wl/opinion - Claude's take on one summary: ask for it, how it is going, what it says (own devices)
   GET/POST /api/wl/sync, POST /api/wl/sync/due - new adds on Watch Later, read by the browser extension
   GET /api/wl/rank/next         - what to ask next: six videos to order, or one to place (rundown/ranks.py)
   POST /api/wl/rank             - keep that answer
@@ -58,7 +59,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Red
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import config, data, leaving, public, ranks, saved, search, shown, summarize, wlsync
+from . import config, data, leaving, opinions, public, ranks, saved, search, shown, summarize, wlsync
 from .extractors import ExtractionError, extract
 from .models import Segment, TranscriptResult
 from .gistparts import clean_parts
@@ -193,7 +194,7 @@ async def guard(request: Request, call_next):
         # The 15/min extraction limiter guards the expensive strategy chain only (and the
         # POST that starts it for a pasted link); /api/wl reads are cheap (cached CSV/JSON),
         # so they get auth + the global limiter above but skip this one.
-        fetches = path in _PROTECTED or (path == "/api/wl/run" and request.method == "POST")
+        fetches = path in _PROTECTED or (path in ("/api/wl/run", "/api/wl/opinion") and request.method == "POST")
         if fetches and not _rate_ok(f"x:{ip}", _EXTRACT_LIMIT):
             return JSONResponse(
                 {"ok": False, "error": "rate_limited",
@@ -730,6 +731,7 @@ def _wl_sig() -> tuple:
         _WL_ROOT / "ranks.json", _WL_LEFT,
         _WL_ROOT / "leaving.json", _WL_ROOT / "cleared.json", _WL_ROOT / "tags.json", _WL_ROOT / "saved.json",
         _WL_ROOT / "pages", _WL_ROOT / "tag-list.json", _WL_ROOT / "tag-icons.json", _WL_ROOT / "watch-whole.json",
+        _WL_ROOT / "shelf.json",
     )
     sig = []
     for p in paths:
@@ -788,6 +790,11 @@ def _wl_build_payload() -> dict:
         tag_icons = {tag: str(icon["svg"]) for tag, icon in leaving.load(_WL_ROOT, "tag-icons.json").items()}
     except (OSError, ValueError, TypeError, KeyError, AttributeError) as e:
         print(f"topic icons not available: {type(e).__name__}: {e}")
+    shelf_life = {}
+    try:  # shelf.json: how soon each goes out of date (gist_write.shelve)
+        shelf_life = dict(leaving.load(_WL_ROOT, "shelf.json"))
+    except (OSError, ValueError, TypeError) as e:
+        print(f"shelf life not available: {type(e).__name__}: {e}")
 
     videos = []
     by_status: dict[str, int] = {}
@@ -900,6 +907,7 @@ def _wl_build_payload() -> dict:
             "leaving": going.get(vid),
             "on_list": vid not in off_list and going.get(vid) != "removed",
             "tags": tags.get(vid, []),
+            "shelf": shelf_life.get(vid),
             "hints": row.get("hints") or "",
             # agent verdict (tiers.csv), None until tiering has run for this video
             "grade": grade,
@@ -1522,6 +1530,26 @@ def _wl_text_file(vid: str, dir_path: Path, suffix: str):
     if not matches:
         return JSONResponse({"ok": False, "error": "not_found"}, status_code=404)
     return PlainTextResponse(matches[0].read_text(encoding="utf-8", errors="replace"))
+
+
+class _WlOpinionBody(BaseModel):
+    video_id: str
+
+
+def _wl_opinion(vid: str, act) -> dict | JSONResponse:
+    if not _WL_VIDEO_ID_RE.match(vid or ""):
+        return JSONResponse({"ok": False, "error": "bad_id", "message": "not a video id"}, status_code=400)
+    return {"ok": True, **act(_WL_ROOT, vid)}
+
+
+@app.get("/api/wl/opinion")
+def wl_opinion(id: str):
+    return _wl_opinion(id, opinions.state)
+
+
+@app.post("/api/wl/opinion")
+def wl_ask_opinion(body: _WlOpinionBody):
+    return _wl_opinion(body.video_id, opinions.ask)
 
 
 @app.get("/api/wl/gist")

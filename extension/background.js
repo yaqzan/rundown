@@ -40,6 +40,8 @@ const ASKS = {
   run: id => call('/api/wl/run', { url: id }),
   state: id => call('/api/wl/run?id=' + id),
   read,
+  opinion: id => call('/api/wl/opinion?id=' + id),            // Claude's take, if it has one
+  askOpinion: id => call('/api/wl/opinion', { video_id: id }), // and writing one, only at the button
   save: (id, { review }) => call('/api/wl/eval', { video_id: id, ...review }),
   syncDue: () => call('/api/wl/sync/due', {}), // sync.js: new adds on Watch Later
   syncSend: (id, body) => call('/api/wl/sync', body),

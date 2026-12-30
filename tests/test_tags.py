@@ -1,4 +1,5 @@
 """Rule (2026-12-24): tagging never writes over an entry in wl/tags.json, so tags changed by hand stay.
+The same for wl/shelf.json (2026-12-30).
 
 A wrong entry stays for good: nothing tags that video again.
 """
@@ -29,6 +30,16 @@ class TestTagVideos(unittest.TestCase):
             gist_write.tag_videos(rows)
         self.assertIn("0. left-out (c)", ask.call_args.args[1])   # not answered: asked again, the others not
         self.assertNotIn("new (c)", ask.call_args.args[1])
+
+    def test_a_shelf_life_set_by_hand_stays(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (root / "shelf.json").write_text(json.dumps({"mine": "lasting"}), encoding="utf-8")
+        rows = {v: {"title": v, "channel": "c"} for v in ("mine", "new")}
+        with mock.patch.object(gist_write, "ROOT", root), mock.patch.object(gist_write, "ask") as ask:
+            ask.return_value = {"videos": [{"n": 0, "shelf": "fast"}]}
+            gist_write.shelve(rows)
+        self.assertNotIn("mine", ask.call_args.args[1])
+        self.assertEqual(json.loads((root / "shelf.json").read_text(encoding="utf-8")), {"mine": "lasting", "new": "fast"})
 
 
 if __name__ == "__main__":
