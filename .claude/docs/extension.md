@@ -52,6 +52,20 @@ approach"), then "Build the sync".
 - A failure shows on the board beside the video count, from `wl/sync.json`; so does 3 days without a good read
   (extension off or not reloaded).
 
+## Watched and read (`rundown/automark.py`; owner, 2026-12-30: "The automatic is a good start")
+
+- **Watched**: after each accepted Watch Later read, `sync.js` reads `/feed/history` (newest first, so phone and TV
+  count) and sends each video's progress; 80% or more marks it. It asks for more pages only until the server sees 10
+  in a row from last time, 40 pages at most.
+- **What was watched before** (the first history read, and one walk over all of Watch Later's progress bars) is only
+  listed (`python scripts/auto_mark.py`, `--apply` to mark): bulk, and the owner hasn't seen it. A walk cut short
+  starts over.
+- **Read** (`content.js` `whenRead`, the same in wl.html): the summary's end was on screen and the summary was on
+  screen half its reading time (20 s at least). Not where the verdict is "Watch it".
+- **Blanks only**: never where `watched` is set or "Not for me", and never twice: an unticked video stays unticked
+  (`wl/auto.json`). "Not for me" pressed on a page that hadn't heard of the mark wins over it. No grade; the video
+  waits under Rank like any finished one.
+
 ## Removals (`sync.js` `clear()`)
 
 Owner (2026-12-25): asked whether the extension ever removed watched videos, then "Build and test it".

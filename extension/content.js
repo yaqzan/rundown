@@ -71,6 +71,7 @@
     ol { padding-left: 2em; } ol.tall li + li { margin-top: 18px; } ol.tall li > strong:first-child { display: block; }
     li::marker { color: var(--grey); }
     a { color: var(--link); }
+    .eos { height: 1px; margin-top: -16px; } /* where the summary ends */
     .opinion { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
     .ask { height: 40px; padding: 0 20px; border-radius: 20px; background: var(--line); font-weight: 500; font-size: 15px; }
     .time { padding: 1px 8px; border-radius: 6px; background: var(--fill); color: var(--onfill); font-size: 14px; font-weight: 700; }
@@ -154,7 +155,7 @@
   }
 
   // -- what the panel shows -----------------------------------------------------------
-  function hide() { run = null; repaint = () => {}; sendAll(); panel.host.remove(); box.replaceChildren(); rest(); peek(); }
+  function hide() { run = null; repaint = () => {}; stopReading(); sendAll(); panel.host.remove(); box.replaceChildren(); rest(); peek(); }
   // Nothing shown: what a press would do, or word of a review that didn't save. It goes up again at the next press or leaving.
   function rest() {
     const lost = [...drafts.values()].find(d => d.why);
@@ -188,15 +189,46 @@
   function failed(why) {
     show('No summary', bar([el('strong', {}, 'No summary'), why], null, small('Try again', start)));
   }
+  // -- read to the end: marked without a press (rundown/automark.py; wl.html has the same) --
+  let stopReading = () => {};
+  // Read: its end was on screen, and the summary was on screen half the time reading it takes.
+  function whenRead(parts, end, done) {
+    stopReading();
+    const words = parts.map(e => e.textContent).join(' ').split(/\s+/).length;
+    const need = Math.max(20, Math.round(words / 230 * 30)), inView = new Set();
+    let reached = false, seconds = 0;
+    const seen = new IntersectionObserver(all => all.forEach(e => {
+      if (e.isIntersecting) inView.add(e.target); else inView.delete(e.target);
+      if (e.isIntersecting && e.target === end) reached = true;
+    }));
+    [...parts, end].forEach(e => seen.observe(e));
+    const tick = setInterval(() => {
+      if (document.hidden || !inView.size) return;
+      if (++seconds >= need && reached) { stopReading(); done(); }
+    }, 1000);
+    stopReading = () => { clearInterval(tick); seen.disconnect(); };
+  }
+  async function markRead(v) {
+    const said = await ask('auto', v.id, { via: 'gisted' });
+    if (!said.ok || !said.marked?.includes(v.id)) return;
+    v.watched = true;
+    v.eval.consumed_via = v.eval.consumed_via || 'gisted'; // the server keeps one it has
+    repaint(true);
+  }
+
   function summary(v, raw) {
     const p = v.post || {}, whole = v.duration_s ? Math.max(1, Math.round(v.duration_s / 60)) + ' min' : '';
     const watch = p.watch_need === 'essential' || (v.user_mode || p.mode || v.mode) === 'watch', read = p.read_min ? p.read_min + ' min' : '';
     const does = watch ? ['Watch it', whole] : p.watch_need === 'adds' ? ['Read it, then watch', whole] : ['Read it', read];
     const why = [p.watch_why && 'On screen: ' + p.watch_why, p.title_answer && 'The title: ' + p.title_answer].filter(Boolean);
+    const text = story(raw, p), end = el('div', { className: 'eos' });
     show('Read summary',
       bar([el('strong', {}, does.filter(Boolean).join(', ')), ...why.map(w => el('div', {}, w))],
         p.grade && el('span', { className: 'grade ' + p.grade, title: "Claude's grade" }, p.grade)),
-      p.expect ? el('p', { className: 'lede' }, p.expect) : '', ...story(raw, p), opinion(v.id), form(v));
+      p.expect ? el('p', { className: 'lede' }, p.expect) : '', ...text, end, opinion(v.id), form(v));
+    // Where the verdict is "Watch it", reading the summary isn't finishing it.
+    if (!watch && !v.watched && !v.dropped) whenRead(text, end, () => markRead(v));
+    else stopReading();
   }
 
   // -- Claude's take: written only at the button, then kept (wl.html has the same) -------
@@ -247,7 +279,7 @@
   function form(v) {
     const unsaved = drafts.get(v.id); // it failed to save before, and the summary was opened again
     if (unsaved) { Object.assign(v.eval, unsaved.review); v.watched = v.watched || !!unsaved.review.watched; }
-    let via = v.eval.consumed_via || (v.watched ? null : 'gisted'), finishing = false;
+    let via = v.eval.consumed_via || (v.watched ? null : 'gisted'), finishing = false, picked = false;
     const has = k => via === k || via === 'both';
     // How it was finished goes with everything: a review without it lands in the board's Backfill.
     function hold(review) {
@@ -278,7 +310,8 @@
       finishing = false;
       paint();
     }
-    function paint() {
+    function paint(marked) {
+      if (marked === true && picked) hold({ consumed_via: via }); // picked by hand, and Finish is no longer there to send it
       marks.forEach(m => m());
       const finished = v.watched && (finishing || !drafts.has(v.id));
       done.disabled = finished;
@@ -293,6 +326,7 @@
       row('How', [['gisted', 'Read it'], ['watched', 'Watched it']], has, k => {
         const read = has('gisted') !== (k === 'gisted'), seen = has('watched') !== (k === 'watched');
         via = read && seen ? 'both' : read ? 'gisted' : seen ? 'watched' : null;
+        picked = true;
         // By itself it is no review yet: it goes with the first answer or Finish.
         if (v.watched || drafts.has(v.id) || Object.values(v.eval).some(x => x != null)) hold({ consumed_via: via });
       }),

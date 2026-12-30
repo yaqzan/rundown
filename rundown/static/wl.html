@@ -336,6 +336,7 @@
   /* The gist, set like a magazine (owner, 2026-12-23): no box, a reading face, stills from the video */
   .story { padding-top: 22px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 22px; font: 20px/1.66 var(--serif); overflow-wrap: break-word; }
   .story p { text-wrap: pretty; }
+  .story .eos { height: 1px; margin-top: -22px; } /* where the summary ends */
   .story .opener { font-size: 26px; line-height: 1.48; }
   .story .aside h3 { margin-bottom: 2px; font-size: 21px; text-wrap: balance; }
   .story h3, .story h4 { font: 700 19px/1.3 Roboto, "Helvetica Neue", Arial, sans-serif; }
@@ -3432,7 +3433,49 @@
     }
     if (selectedId !== id || !$('readBody') || long !== longPicked(byId(id))) return; // another video, or the other length, meanwhile
     $('readBody').innerHTML = html;
-    if (ok) { setStory($('readBody'), byId(id)); if (long || (byId(id).post || {}).long) setChapters($('readBody'), id); }
+    if (ok) { setStory($('readBody'), byId(id)); if (long || (byId(id).post || {}).long) setChapters($('readBody'), id); whenRead(byId(id)); }
+  }
+
+  // Read to the end: marked without a press (owner, 2026-12-30; rundown/automark.py, content.js has the same).
+  // Its end was on screen, and the summary was on screen half the time reading it takes. Not where the
+  // verdict is "Watch it": reading the summary isn't finishing that.
+  let stopReading = () => {};
+  function whenRead(v) {
+    stopReading();
+    const body = $('readBody');
+    if (v.watched || v.dropped || mustWatch(v)) return;
+    const need = Math.max(20, Math.round(body.textContent.split(/\s+/).length / 230 * 30)), inView = new Set();
+    const end = document.createElement('div');
+    end.className = 'eos';
+    body.append(end);
+    let reached = false, seconds = 0;
+    const seen = new IntersectionObserver(all => all.forEach(e => {
+      if (e.isIntersecting) inView.add(e.target); else inView.delete(e.target);
+      if (e.isIntersecting && e.target === end) reached = true;
+    }));
+    seen.observe(body);
+    seen.observe(end);
+    const tick = setInterval(() => {
+      if (selectedId !== v.id || !body.contains(end)) return stopReading(); // another video, or the other length
+      if (document.hidden || !inView.size) return;
+      if (++seconds >= need && reached) { stopReading(); markRead(v.id); }
+    }, 1000);
+    stopReading = () => { clearInterval(tick); seen.disconnect(); };
+  }
+  async function markRead(id) {
+    let j;
+    try { j = await inTurn(() => post('/api/wl/auto', { seen: { [id]: 'gisted' } })); } catch (e) { return; } // it stays unmarked
+    const v = byId(id);
+    if (!v || !j.marked.includes(id)) return;
+    v.watched = true;
+    v.eval = Object.assign({}, v.eval, { consumed_via: (v.eval && v.eval.consumed_via) || 'gisted' }); // the server keeps one it has
+    if (selectedId === id && viaPicked.has(id)) hold(v, { consumed_via: via }); // picked by hand, and Finish is no longer there to send it
+    setStanding(v);
+    renderFilterRow();
+    renderTabs();
+    renderBoard({ keep: true });
+    if (selectedId === id) renderReview(v);
+    showToast('Marked as read: ' + (v.title || id), 'Undo', 8000, () => markNotDone(byId(id)));
   }
 
   // A paragraph over this many words is cut in two at the end of a sentence, as near the middle as it goes.

@@ -70,9 +70,17 @@ def fail(root: Path, problem: str, quiet: bool = False) -> None:
     """A read that didn't work. quiet: stay away for hours, twice as long each time in a row."""
     with _lock:
         data, now = state(root), datetime.now().replace(microsecond=0)
-        times = data.get("quiet_times", 0) + 1 if quiet else 0
+        times = max(data.get("quiet_times", 0), data.get("backoff", 0)) + 1 if quiet else 0
         wait = min(QUIET * 2 ** min(times - 1, 3), QUIETEST) if quiet else EVERY
         _write(root, {**data, "problem": problem[:200], "quiet_times": times, "next": (now + wait).isoformat()})
+
+
+def settled(root: Path) -> None:
+    """Everything the extension had to read went through: the next refusal starts from the shortest wait."""
+    with _lock:
+        data = state(root)
+        if data.pop("backoff", None) is not None:
+            _write(root, data)
 
 
 def _reached(ids: list[str], ours: set[str]) -> int | None:
@@ -105,7 +113,10 @@ def take(root: Path, ids: list[str], end: bool) -> dict:
         shared = [v for v in ids if v in data["videos"] and not data["videos"][v].get("listed")]
         new = [v for v in ids[:reached] if v not in rows]   # below that run is old list, not a new add
     with _lock:
-        kept = {k: v for k, v in state(root).items() if k not in ("problem", "quiet_times")}
+        was = state(root)
+        kept = {k: v for k, v in was.items() if k not in ("problem", "quiet_times")}
+        if was.get("quiet_times"):
+            kept["backoff"] = was["quiet_times"]   # the history read can still be refused (settled)
         _write(root, {**kept, "ok_at": datetime.now().isoformat(timespec="seconds"), "added": len(new)})
     if new or shared:   # a title each takes a while, and the extension can't wait long for its answer
         threading.Thread(target=_add, args=(root, new, shared), daemon=True, name="wlsync").start()

@@ -45,6 +45,8 @@ const ASKS = {
   save: (id, { review }) => call('/api/wl/eval', { video_id: id, ...review }),
   syncDue: () => call('/api/wl/sync/due', {}), // sync.js: new adds on Watch Later
   syncSend: (id, body) => call('/api/wl/sync', body),
+  syncWatched: (id, body) => call('/api/wl/sync/watched', body), // sync.js: how far videos were played
+  auto: (id, { via }) => call('/api/wl/auto', { seen: { [id]: via } }), // content.js: a summary read to its end
   leavingNext: () => call('/api/wl/leaving/next'), // sync.js: finished and ranked, or said Remove for
   leavingDone: (id, body) => call('/api/wl/leaving/done', body),
 };

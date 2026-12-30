@@ -1,4 +1,5 @@
-// Your Watch Later and Rundown. While a YouTube page is open it sends new adds to Rundown;
+// Your Watch Later and Rundown. While a YouTube page is open it sends new adds to Rundown, and how
+// far you have played things, from your watch history (rundown/automark.py marks what you finished);
 // the server says when a read is due and when it has read enough (rundown/wlsync.py). When
 // you open the list itself, it takes off what you've finished and graded, and what you said Remove for.
 // Both use the login the browser already has and open no video, so nothing lands in your history.
@@ -18,16 +19,38 @@
     return r;
   }
 
+  const tokenIn = node => {
+    if (!node || typeof node !== 'object') return null;
+    if (typeof node.continuationCommand?.token === 'string') return node.continuationCommand.token;
+    return Object.values(node).reduce((found, n) => found || tokenIn(n), null);
+  };
+
+  // Every video in one of YouTube's answers, in order, with how far it was played in per cent
+  // (0: not at all), and the token for the next page.
+  function played(data) {
+    const seen = [];
+    let next = null;
+    (function walk(node) {
+      if (Array.isArray(node)) return node.forEach(walk);
+      if (!node || typeof node !== 'object') return;
+      const now = node.lockupViewModel, old = node.videoRenderer || node.playlistVideoRenderer;
+      const id = now ? /VIDEO$/.test(now.contentType) && now.contentId : old?.videoId;
+      if (id) {
+        const bar = /"(?:startPercent|percentDurationWatched)":(\d+)/.exec(JSON.stringify(now || old));
+        seen.push([id, bar ? +bar[1] : 0]);
+        return;
+      }
+      if (node.continuationItemRenderer || node.continuationItemViewModel) next = next || tokenIn(node);
+      Object.values(node).forEach(walk);
+    })(data);
+    return { seen, next };
+  }
+
   // The videos in the list's own rows, in order, and the token for the next 100. A row counts
   // only if its link plays it from this list, so a suggestion on the same page never does.
   function rows(data) {
     const ids = [];
     let next = null;
-    const tokenIn = node => {
-      if (!node || typeof node !== 'object') return null;
-      if (typeof node.continuationCommand?.token === 'string') return node.continuationCommand.token;
-      return Object.values(node).reduce((found, n) => found || tokenIn(n), null);
-    };
     const inList = node => JSON.stringify(node || '').includes('"playlistId":"' + LIST + '"');
     const idOf = item => {
       const old = item.playlistVideoRenderer, now = item.lockupViewModel;
@@ -49,18 +72,23 @@
     return { ids, next };
   }
 
-  async function first() {
-    const html = await (await get('/playlist?list=' + LIST)).text();
+  // One of YouTube's own pages: what it was drawn from, and what signs a request for more of it.
+  async function open(url) {
+    const html = await (await get(url)).text();
     const data = /(?:var ytInitialData|window\["ytInitialData"\]) = (\{.*?\});<\/script>/s.exec(html);
     const set = name => (new RegExp('"' + name + '":"?([^",}]+)').exec(html) || [])[1];
     if (LIST === 'WL' && set('LOGGED_IN') !== 'true') throw new Error('you are not signed in to YouTube');
-    if (!data) throw new Error("couldn't find the list on YouTube's page");
+    if (!data) throw new Error("couldn't find the videos on YouTube's page");
     const you = {
       version: set('INNERTUBE_CLIENT_VERSION'),
       user: set('SESSION_INDEX') || '0',
       page: set('DELEGATED_SESSION_ID'), // a brand account
     };
-    return { ...rows(JSON.parse(data[1])), you };
+    return { data: JSON.parse(data[1]), you };
+  }
+  async function first() {
+    const { data, you } = await open('/playlist?list=' + LIST);
+    return { ...rows(data), you };
   }
 
   // A request the page itself makes, signed the way the page signs it.
@@ -82,7 +110,9 @@
   }
 
   // The next 100, as the page asks for them when you scroll.
-  const more = async (token, you) => rows(await ask('browse', you, { continuation: token }));
+  const further = (token, you) => ask('browse', you, { continuation: token });
+  const more = async (token, you) => rows(await further(token, you));
+  const pause = () => sleep(1500 + Math.random() * 2000);
 
   // Takes off the list what the server says to, one at a time, until it has nothing left to try.
   // One YouTube won't remove stays waiting and the rest go on; two in a row and it stops.
@@ -115,18 +145,55 @@
       if (!page.ids.length) throw new Error('read no videos off the list');
       ids.push(...page.ids);
       const said = await tell('syncSend', { ids, end: !page.next });
-      if (!said.more) return; // taken, or the server has noted why not
-      await sleep(1500 + Math.random() * 2000);
+      if (!said.more) return said.ok; // taken, or the server has noted why not
+      await pause();
       page = await more(page.next, you);
     }
+  }
+
+  // The watch history from the top, until the server has reached what was there last time.
+  async function history() {
+    let { data, you } = await open('/feed/history');
+    const all = [];
+    for (let n = 1; ; n++) {
+      const page = played(data);
+      if (!all.length && !page.seen.length) throw new Error('read no videos off your watch history');
+      all.push(...page.seen);
+      // 40 pages is some 5000 videos newer than last time: give up on finding it, start from here.
+      const said = await tell('syncWatched', { rows: all, end: !page.next || n === 40 });
+      if (!said.more) return;
+      await pause();
+      data = await further(page.next, you);
+    }
+  }
+
+  // Once: all of Watch Later, for what was watched before the history was being read.
+  async function catchUp() {
+    let { data, you } = await open('/playlist?list=' + LIST);
+    const all = [];
+    for (;;) {
+      const list = rows(data), bar = new Map(played(data).seen);
+      if (!list.ids.length) throw new Error('read no videos off the list'); // cut short: again next time
+      all.push(...list.ids.map(id => [id, bar.get(id) || 0]));
+      if (!list.next) break;
+      await pause();
+      data = await further(list.next, you);
+    }
+    await tell('syncWatched', { rows: all, end: true, catch_up: true });
   }
 
   async function look() {
     if (busy) return;
     busy = true;
     try {
-      if ((await tell('syncDue')).due) {
-        try { await read(); }
+      const said = await tell('syncDue');
+      if (said.due) {
+        try {
+          if (await read()) { // not this library's list: its history isn't either
+            await history();
+            if (said.catch_up) await catchUp();
+          }
+        }
         catch (e) { await tell('syncSend', { error: e.message, throttled: e instanceof Refused }); }
       }
     } catch (e) {

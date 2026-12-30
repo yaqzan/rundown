@@ -26,6 +26,7 @@ Endpoints:
   GET/POST /api/wl/opinion - Claude's take on one summary: ask for it, how it is going, what it says (own devices)
   GET/POST /api/wl/listen, GET /api/wl/audio - a summary read aloud: ask for it, how it is going, the MP3 (own devices)
   GET/POST /api/wl/sync, POST /api/wl/sync/due - new adds on Watch Later, read by the browser extension
+  POST /api/wl/auto, POST /api/wl/sync/watched - mark what was read or watched (rundown/automark.py)
   GET /api/wl/rank/next         - what to ask next: six videos to order, or one to place (rundown/ranks.py)
   POST /api/wl/rank             - keep that answer
   POST /api/wl/unrank           - take one answer back
@@ -61,6 +62,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import config, data, leaving, listen, opinions, public, ranks, saved, search, shown, summarize, wlsync
+from . import automark
 from .extractors import ExtractionError, extract
 from .models import Segment, TranscriptResult
 from .gistparts import clean_parts
@@ -1132,7 +1134,8 @@ class _WlSyncBody(BaseModel):
 @app.post("/api/wl/sync/due")
 def wl_sync_due():
     """The extension asks before it reads YouTube's list (wlsync.py)."""
-    return {"ok": True, "due": wlsync.due(_WL_ROOT)}
+    due = wlsync.due(_WL_ROOT)
+    return {"ok": True, "due": due, "catch_up": due and automark.wants_catch_up(_WL_ROOT)}
 
 
 @app.post("/api/wl/sync")
@@ -1150,6 +1153,81 @@ def wl_sync(body: _WlSyncBody):
 @app.get("/api/wl/sync")
 def wl_sync_state():
     return {"ok": True, **wlsync.report(_WL_ROOT)}
+
+
+def _wl_auto_mark(seen: dict[str, str]) -> list[str]:
+    """{id: "watched"|"gisted"}: finished, for each video nothing was ever said about (automark.py).
+    Returns those marked."""
+    index = _wl_index()
+    now = datetime.now().isoformat(timespec="seconds")
+    with _wl_ratings_lock:
+        never = automark.load(_WL_ROOT)["videos"]
+        ratings = _wl_load_ratings()
+        marked = {v: via for v, via in seen.items() if v in index and v not in never
+                  and "watched" not in ratings.get(v, {}) and not ratings.get(v, {}).get("dropped")}
+        if not marked:
+            return []
+        for v in marked:
+            ratings[v] = {**ratings.get(v, {}), "watched": True, "rated_at": now}
+        _wl_write_ratings(ratings)
+        with _wl_evals_lock:
+            evals = _wl_load_evals()
+            put = {v: via for v, via in marked.items() if not evals.get(v, {}).get("consumed_via")}
+            for v, via in put.items():
+                evals[v] = {**evals.get(v, {}), "consumed_via": via, "evaluated_at": now}
+            _wl_write_evals(evals)
+        automark.note(_WL_ROOT, {v: put.get(v) for v in marked})
+    for v in marked:
+        _note_event(v, "finished")
+        _wl_void_remove(v)
+    return list(marked)
+
+
+def _wl_unfill(vid: str, was: str | None) -> None:
+    """The owner took "watched" off: a "how" that was filled in with it goes too."""
+    with _wl_evals_lock:
+        evals = _wl_load_evals()
+        if was and evals.get(vid, {}).get("consumed_via") == was:
+            del evals[vid]["consumed_via"]
+            if not any(f in evals[vid] for f in _WL_EVAL_EDITABLE_FIELDS):
+                del evals[vid]
+            _wl_write_evals(evals)
+
+
+class _WlAutoBody(BaseModel):
+    seen: dict[str, str]
+
+
+@app.post("/api/wl/auto")
+def wl_auto(body: _WlAutoBody):
+    """The board or the extension saw a summary read to its end; scripts/auto_mark.py, the catch-up."""
+    if not all(_WL_VIDEO_ID_RE.match(v) and via in ("watched", "gisted") for v, via in body.seen.items()):
+        return JSONResponse({"ok": False, "error": "bad_body", "message": "seen: {video id: watched or gisted}"},
+                            status_code=400)
+    return {"ok": True, "marked": _wl_auto_mark(body.seen)}
+
+
+class _WlWatchedBody(BaseModel):
+    rows: list[tuple[str, int]]   # (video id, per cent played)
+    end: bool = False
+    catch_up: bool = False        # rows are the whole of Watch Later, not the history
+
+
+@app.post("/api/wl/sync/watched")
+def wl_sync_watched(body: _WlWatchedBody):
+    """What the extension read of how far each video was played."""
+    if len(body.rows) > 20000 or not all(_WL_VIDEO_ID_RE.match(v) for v, _ in body.rows):
+        return JSONResponse({"ok": False, "error": "bad_rows", "message": "not a list of videos"}, status_code=400)
+    if body.catch_up:
+        automark.catch_up(_WL_ROOT, body.rows)
+        wlsync.settled(_WL_ROOT)
+        return {"ok": True, "more": False}
+    found = automark.history(_WL_ROOT, body.rows, body.end)
+    if found is None:
+        return {"ok": True, "more": True}
+    if not automark.wants_catch_up(_WL_ROOT):
+        wlsync.settled(_WL_ROOT)
+    return {"ok": True, "more": False, "marked": _wl_auto_mark(found)}
 
 
 @app.get("/api/wl/leaving/next")
@@ -1286,6 +1364,11 @@ def wl_rate(body: _WlRateBody):
         # unrelated fields.
         ratings = _wl_load_ratings()
         entry = dict(ratings.get(vid) or {})
+        was_watched = bool(entry.get("watched"))
+        # A mark that came by itself may not be on the page yet: "Not for me" pressed there wins over it.
+        overruled = bool("dropped" in present and body.dropped and was_watched and automark.is_auto(_WL_ROOT, vid))
+        if overruled:
+            entry.pop("watched")
         # A guess made before reading is calibration data (see watch-later.md):
         # a verdict takes its place on the board but never erases it.
         if ("rating" in present and body.stage == "post" and entry.get("rating")
@@ -1297,6 +1380,9 @@ def wl_rate(body: _WlRateBody):
             _wl_set_or_clear(entry, field, getattr(body, field))
         if entry.get("watched"):
             entry.pop("dropped", None)  # a stale tab can send either; finished wins
+        unticked = overruled or (was_watched and "watched" in present and not body.watched)
+        if unticked:   # under this lock, so no read already on its way can mark it again
+            filled = automark.note(_WL_ROOT, {vid: None}, auto=False)[vid].get("via")
         if any(f in entry for f in _WL_EDITABLE_FIELDS + ("pre_rating",)):
             entry["rated_at"] = datetime.now().isoformat(timespec="seconds")
             ratings[vid] = entry
@@ -1309,8 +1395,10 @@ def wl_rate(body: _WlRateBody):
     # What "For you" learns from. The tick on a card (watched, nothing else) says nothing about wanting more.
     if "rating" in present and body.stage == "post":
         _note_event(vid, body.rating, instead_of=_WL_RATING_LETTERS)
-    if "watched" in present and not body.watched:
+    if unticked or ("watched" in present and not body.watched):
         _note_event(vid, None, instead_of={"finished"})
+    if unticked:
+        _wl_unfill(vid, filled)
     if "dropped" in present:
         _note_event(vid, "dropped" if body.dropped else None, instead_of={"dropped"})
 

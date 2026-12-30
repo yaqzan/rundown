@@ -15,6 +15,11 @@ say where it goes among the ones before. Each new summary uses your Claude subsc
 and sends the new ones to Rundown, which summarizes them. It opens no video, so nothing lands in your watch
 history.
 
+**Marking what you've finished.** Watch a video to 80% anywhere you're signed in to YouTube (phone and TV too, with
+watch history on) and it counts as finished the next time a YouTube page is open here. So does a summary you read to its
+end, here or on your board, unless it says to watch the video. It only fills blanks: untick one and it stays unticked.
+What you had watched before is only listed, for `python scripts/auto_mark.py --apply`.
+
 **Removing what you're done with.** Open your Watch Later on YouTube and the extension takes off what you've finished and ranked,
 one every couple of seconds. Reload the page to see them gone. A video marked "Not for me" waits under Done on the
 board until you press Remove. A finished one you haven't ranked stays on the list. "Don't remove" there keeps a finished one on it.
@@ -36,6 +41,8 @@ After you pull a new version of Rundown, press reload on the extension's card, t
 - On each video page it asks your Rundown whether that video has a summary.
 - It talks to YouTube and to your own Rundown, at `http://127.0.0.1:7778` or on your Tailscale network. There is no other
   server and no tracking.
+- It reads your YouTube watch history for how far you played each video, and sends the video ids and percentages to your
+  own Rundown, which keeps the ids of the latest ones to know where to stop next time.
 - It reads your Watch Later with the sign-in your browser already has. No password or cookie is stored or sent to
   Rundown.
 
