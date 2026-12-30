@@ -4,7 +4,8 @@ Owner, 2026-12-25: "on a YouTube video I can click a button and this just genera
 and maybe display it underneath right above the comments." An unpacked Manifest V3 extension, no build step.
 
 - **Same pipeline as a pasted link**: `POST /api/wl/run`, then `GET /api/wl/run` every 5 s, then
-  `GET /api/wl/video` (one video as the board has it, plus its summary file). Nothing is started before the click.
+  `GET /api/wl/video` (one video as the board has it, plus its summary file, its tags' icons and the public name).
+  Nothing is started before the click.
 - **The button says what a press does** (owner, 2026-12-30: "I don't know if it's going to generate it or just
   toggle it"): solid with a lines icon = the summary is there; dashed with a plus = a press writes one; while one is
   written it says so; plain = no word from the server. `peek()` only asks `GET /api/wl/run`, on each video and on
@@ -19,12 +20,24 @@ and maybe display it underneath right above the comments." An unpacked Manifest 
 - `place()` runs twice a second because YouTube changes video without a page load and redraws its rows. Its anchors
   are `#top-row #owner` (button) and `#below ytd-comments#comments` (panel): look there first when YouTube changes its page.
 - The board's rules on parts hold here too (board-ui.md "Parts worth watching"): only parts the server passed are
-  buttons, and none show for `unnecessary` or `watch_whole`. The summary reader is a small copy of wl.html's: a
-  change to the summary format touches both.
+  buttons, and none show for `unnecessary` or `watch_whole`.
+- **The panel is the board's reader, copied** (owner, 2026-12-30: "not as elegant visually as the site ... just copy
+  it over"): CSS, lede, channel line and tag icons, verdict with its tooltips and copy links, Short / Long with
+  chapters (Long open), Listen, stills, parts as rows, Claude's take, meters, review and places. A change to the reader or the
+  summary format in wl.html goes into `content.js` too. Dark is the board's YouTube-grey tint; a light set for a
+  light YouTube. Left out: the title and the parts bar (YouTube has both), the grade buttons and note, "Not for me",
+  the "Marked as read" Undo, lock-screen controls. "Rank again" opens the video on the board.
+- **Fonts and audio come through `background.js` as base64**: YouTube's page can't load them from our address. Fonts
+  become `FontFace`s from bytes, named `Rundown Roboto` / `Rundown Serif` (a plain "Roboto" would replace YouTube's);
+  the MP3 plays from a blob. A tag icon is server text: only plain shapes and their geometry are built from it.
+- **Listen** works as on the board (board-ui.md), on the same routes: it pauses `#movie_player video`, playing that
+  pauses it; Hide or another video stops it. Speed, voice and place are kept in youtube.com's `localStorage`.
 - **Claude's take** (watch-later.md) is a button under the summary, as on the board: `GET /api/wl/opinion` shows one
   already written, `POST` writes it, only at the press.
-- **Your review** (owner, 2026-12-25: "more concise, no text input or anything"): Summary (`watch_need`), How
-  (`consumed_via`), Finish, then "Rank it" (the board at `/wl#rank=<id>`). No grade or scores (owner, 2026-12-27). No note, averages or explanations: don't add them. It stores what the
+- **Your review** (owner, 2026-12-25: "more concise, no text input or anything"; since 2026-12-30 in the board's
+  words and look): was the gist enough (`watch_need`), how you finished it (`consumed_via`), Finish, then "Rank it"
+  (the board at `/wl#rank=<id>`) or your places. No grade or score buttons (owner, 2026-12-27) and no note: don't add
+  them. It stores what the
   board's form stores and follows its rules (board-ui.md "Your review"): nothing sent per tap; all of it at Finish, or on Hide,
   another video or leaving the tab; only touched fields; only Finish marks it done.
   A failed save says so in the form, or on the button once the form is gone, and goes up again at the next press or
@@ -81,6 +94,9 @@ Owner (2026-12-25): asked whether the extension ever removed watched videos, the
 
 **Testing.** Load a copy with the port changed to 7779 in `background.js` and `manifest.json`, against a throwaway copy
 of the app and `wl/`, in Playwright: `launch_persistent_context(channel="msedge", headless=True)` with `--load-extension`.
+The fake watch page needs `ytd-watch-metadata #top-row #owner`, `ytd-comments#comments` in `#below`, a
+`#movie_player video`, and YouTube's `require-trusted-types-for 'script'` header (give `wait_for_function` a function,
+not an expression). Point the copy's `TAILNET` somewhere dead, or a stopped test server sends it to the live one.
 The owner has to press reload on the extension's card after a change, then reload any open YouTube tab.
 For removals, answer `youtube.com` from `context.route` (a fake list page and `edit_playlist`): nothing real is
 touched. A fake list the library doesn't hold trips the wrong-account quiet, so set `next` in `sync.json` far ahead.

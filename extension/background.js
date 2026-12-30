@@ -16,19 +16,30 @@ async function find() {
   return null;
 }
 
-async function call(path, body) {
+// take: what to make of the answer.
+async function call(path, body, take = r => r.json()) {
   try {
     base = base || await find();
     if (!base) throw new Error('not found');
     const r = await fetch(base + path, body && {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     });
-    return await r.json();
+    return await take(r);
   } catch (e) {
     base = null;
     return { ok: false, error: 'away', message: "Can't reach Rundown. Is it running?" };
   }
 }
+
+// Fonts and audio: a message carries text only, so the bytes go to content.js as base64.
+const file = path => call(path, undefined, async r => {
+  if (!r.ok) return { ok: false, message: 'Rundown said ' + r.status + '.' };
+  const bytes = new Uint8Array(await r.arrayBuffer());
+  let text = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return { ok: true, data: btoa(text) };
+});
+const listening = (id, { long, voice }) => new URLSearchParams({ id, long, voice });
 
 // With the video comes where the board is, for its "Rank it" link.
 async function read(id) {
@@ -42,6 +53,11 @@ const ASKS = {
   read,
   opinion: id => call('/api/wl/opinion?id=' + id),            // Claude's take, if it has one
   askOpinion: id => call('/api/wl/opinion', { video_id: id }), // and writing one, only at the button
+  long: id => call('/api/wl/long?id=' + id, undefined, async r => ({ ok: r.ok, text: await r.text() })),
+  listen: (id, how) => call('/api/wl/listen?' + listening(id, how)),
+  askListen: (id, { long, voice }) => call('/api/wl/listen', { video_id: id, long, voice }), // making the audio, at the button
+  audio: (id, how) => file('/api/wl/audio?' + listening(id, how) + '&v=' + how.made),
+  font: name => file('/static/fonts/' + name + '.woff2'),
   save: (id, { review }) => call('/api/wl/eval', { video_id: id, ...review }),
   syncDue: () => call('/api/wl/sync/due', {}), // sync.js: new adds on Watch Later
   syncSend: (id, body) => call('/api/wl/sync', body),

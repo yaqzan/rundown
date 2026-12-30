@@ -292,7 +292,7 @@ the take and its sources. One already written shows at once. Only on a video wit
 1.75) and, with more than one in `voice.json`, a voice menu; both kept on the device. **One thing sounds at a time**
 (owner): Listen pauses the video, playing the video pauses Listen. It reads what is picked, Short or Long. One `<audio>` kept through redraws; leaving the video
 pauses it, another video drops it. A locked phone plays on, with title and picture on the lock screen and 15 s skips.
-Where you stopped is kept on the device. No button where `.venv-tts` is missing. Not in the extension.
+Where you stopped is kept on the device. No button where `.venv-tts` is missing. The extension has the same (extension.md).
 
 **Nothing is pinned to the bottom** (owner, 2026-12-22: the bar "takes up so much space for utility that isnt
 needed"). No YouTube button either: the player has its own link.

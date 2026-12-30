@@ -1685,10 +1685,13 @@ def wl_long(id: str):
 def wl_video(id: str):
     """One video as the board has it, and its summary: for the browser extension (extension/)."""
     gist = wl_gist(id)
-    video = next((v for v in _wl_payload()["videos"] if v["id"] == id), None)
+    listed = _wl_payload()
+    video = next((v for v in listed["videos"] if v["id"] == id), None)
     if gist.status_code != 200 or not video:
         return JSONResponse({"ok": False, "error": "not_found", "message": "There is no summary for this one."}, status_code=404)
-    return {"ok": True, "video": video, "gist": gist.body.decode("utf-8")}
+    icons = listed.get("tag_icons", {})   # only this video's: the board has all of them from the list
+    return {"ok": True, "video": video, "gist": gist.body.decode("utf-8"), "public_host": listed.get("public_host", ""),
+            "tag_icons": {t: icons[t] for t in video.get("tags", []) if t in icons}}
 
 
 def _public_video(vid: str) -> dict | None:

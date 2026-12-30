@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Rundown",
-  "version": "1.3",
+  "version": "1.4",
   "description": "A Rundown button on YouTube videos, and your Watch Later kept in step with your Rundown.",
   "icons": { "64": "icon.png" },
   "host_permissions": ["http://127.0.0.1:7778/*", "http://rundown/*", "https://*.ts.net/*"],

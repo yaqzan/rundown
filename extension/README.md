@@ -7,9 +7,12 @@ For Edge and Chrome. It works with the Rundown server on your own computer, so
 
 **A button on every video.** Rundown, beside Subscribe, shows what a press will do: solid with a lines icon, the
 summary is already written and opens (press again to close it); dashed with a plus, there is none yet. Press that one and the video joins your
-list, Claude writes its summary, and it appears above the comments about a minute later. The times in it play that part of the video. **Claude's take**, under it, is pressed for what Claude itself makes of the video. Then a short
-review form: whether the summary was enough, how you finished it, and Finish. Then "Rank it" opens your board, where you
-say where it goes among the ones before. Each new summary uses your Claude subscription, the same as a pasted link.
+list, Claude writes its summary, and it appears above the comments about a minute later, laid out as on your board: the
+read-or-watch verdict, stills, the parts worth watching, and the long version where there is one. The times in it play
+that part of the video. **Listen** reads it aloud and pauses the video; playing the video pauses it (it needs the
+[voice setup](../INSTALL.md#optional-summaries-read-aloud) on the server). **Claude's take**, under it, is pressed for what Claude itself makes of
+the video. Then a short review form: whether the summary was enough, how you finished it, and Finish. Then "Rank it"
+opens your board, where you say where it goes among the ones before. Each new summary uses your Claude subscription, the same as a pasted link.
 
 **Your Watch Later, kept current.** While a YouTube page is open, it reads your Watch Later list about every half hour
 and sends the new ones to Rundown, which summarizes them. It opens no video, so nothing lands in your watch
