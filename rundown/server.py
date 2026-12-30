@@ -1696,7 +1696,9 @@ def _public_video(vid: str) -> dict | None:
     if not isinstance(found, dict):
         return None
     ratings = list(_WL_RATINGS_FENCE_RE.finditer(found["gist"]))
-    return {**found, "gist": found["gist"][:ratings[-1].start()] if ratings else found["gist"]}
+    long = wl_long(vid)
+    return {**found, "gist": found["gist"][:ratings[-1].start()] if ratings else found["gist"],
+            "long": long.body.decode("utf-8") if long.status_code == 200 else ""}
 
 
 @app.post("/api/wl/leaving")

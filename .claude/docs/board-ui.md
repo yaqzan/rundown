@@ -252,6 +252,10 @@ for screen readers.
 screen (on the phone's rows under the grade box, off the small picture), on hover with a mouse; Undo for 8 seconds. Not in ranked lists or Up next. It says
 nothing about wanting more, so "For you" doesn't learn from it.
 
+**The card's menu** (owner, 2026-12-30: "a ... menu on each one that appears on a hover"): dots beside the tick. Copy Rundown link (the
+public page: only with a public name and a summary), Copy YouTube link and Open on YouTube (not once gone), Not for me
+or Bring it back (not on a finished one). With a mouse only, 620px and up; not in ranked lists or Up next.
+
 Flags in the meta line: `visual-heavy` only for the bottom ~15% wpm of this list (computed per load,
 not a fixed cutoff); `gone` (private/deleted: no player, no thumbnail because YouTube serves a
 grey image for dead ids, left out of Watch, kept in Read); `likely watched` (`left: removed`, dropped
@@ -299,6 +303,7 @@ needed"). No YouTube button either: the player has its own link.
   first; the parts to watch and "One more thing" stay under either. A long text, or a video whose only summary is long (`post.long`), starts
   with its chapters and their minutes ("a long wall of text" without them). A tap goes there. "You were here" marks the last chapter
   reached, and Long stays picked for that video, on that device only (`rundown-wl-places`: the chapter; below 0 = back on Short).
+  The public page offers the same two, Short first, without the chapter list (two radios, no script: `public.py:_articles`).
 - **Your review**: how it ranks (below), was the gist enough, how you finished it ("Read the gist" and
   "Watched it", **two toggles**, either or both; owner: no "Both" button), note, then **one button** (owner,
   2026-12-24): "Finish", or once it is logged done, a disabled "✓ Finished" "and thats it", with no undo link. Changing

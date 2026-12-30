@@ -159,6 +159,18 @@
     .seen:hover { background: var(--fill); color: var(--onfill); }
   }
   body.reading .seen, .sheet.ranked .seen { display: none; }
+  /* The card's menu, beside the tick: with a mouse only */
+  .more { display: none; }
+  @media (hover: hover) and (min-width: 620px) {
+    .more { grid-area: th; justify-self: end; position: relative; margin: 6px 52px 6px 6px; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,.62); color: #F1ECE5; opacity: 0; }
+    .row:hover .more, .more:focus-visible, .more[aria-expanded=true] { opacity: 1; }
+    .more:hover { background: var(--fill); color: var(--onfill); }
+    body.reading .more, .sheet.ranked .more { display: none; }
+  }
+  .more svg { width: 22px; height: 22px; fill: currentColor; }
+  .rowmenu { position: fixed; z-index: 65; min-width: 210px; display: flex; flex-direction: column; padding: 6px 0; background: var(--raised); border: 1px solid var(--edge); border-radius: 12px; box-shadow: 0 16px 48px rgba(0,0,0,.45); font-size: 15px; }
+  .rowmenu :is(button, a) { min-height: 38px; display: flex; align-items: center; padding: 0 16px; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+  .rowmenu :is(button, a):hover, .rowmenu :is(button, a):focus-visible { background: var(--seg); }
 
   /* -- Done: what is not ranked yet, and what is still on YouTube's Watch Later -- */
   .sec { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: -8px; padding: 0 6px; }
@@ -722,6 +734,8 @@
   </div>
 </div>
 <div class="backdrop" id="filterPanelBackdrop"></div>
+
+<div class="rowmenu" id="rowMenu" role="group" aria-label="More for this video" hidden></div>
 
 <div class="guesspop" id="guessPop" role="dialog" aria-label="Your guess" hidden>
   <strong>Your guess, before reading</strong>
@@ -2069,7 +2083,7 @@
     return '<li class="row' + cls + '" data-id="' + esc(v.id) + '">' +
       '<span class="no" aria-hidden="true"></span>' + // a CSS counter, so a card says the same wherever it stands
       '<span class="rth">' + (isGone(v) ? 'gone' : '<img loading="lazy" decoding="async" alt="" src="' + thumbUrl(v.id) + '">') +
-      tagsHTML(v) + '</span>' + seenHTML(v) + gradeBoxHTML(v, true) +
+      tagsHTML(v) + '</span>' + seenHTML(v) + moreHTML(v) + gradeBoxHTML(v, true) +
       '<div class="rowbody"><button type="button" class="rowtitle">' + esc(v.title || v.id) + '</button><span class="rowmeta">' + rowMetaHTML(v) + '</span>' + foundHTML(v) + outHTML(v) + '</div>' + '</li>';
   }
 
@@ -2114,6 +2128,8 @@
     if (!row || e.detail > 1) return; // a double click's second half would land on Up next
     const guess = e.target.closest('[data-action="guess"]');
     if (guess) { e.stopPropagation(); openGuessPop(guess, row.dataset.id); return; }
+    const more = e.target.closest('[data-action="more"]');
+    if (more) { e.stopPropagation(); openRowMenu(more, row.dataset.id); return; }
     if (e.target.closest('[data-action="seen"]')) { toggleSeen(byId(row.dataset.id)); return; }
     const leave = e.target.closest('[data-leave]');
     if (leave) { answerLeave([byId(row.dataset.id)], leave.dataset.leave); return; }
@@ -2155,6 +2171,7 @@
   function openGuessPop(anchorEl, id) {
     const v = byId(id);
     if (!v) return;
+    closeRowMenu();
     guessTargetId = id;
     const pop = $('guessPop');
     $('guessGrades').innerHTML = gradeButtonsHTML(v.rating);
@@ -2177,6 +2194,57 @@
   document.addEventListener('click', e => {
     if (!$('guessPop').hidden && !$('guessPop').contains(e.target)) closeGuessPop();
   });
+
+  // A card's menu (owner, 2026-12-30): links to take away, and what else can be done without opening the video.
+  let menuFor = null, menuBtn = null;
+  function menuItems(v) {
+    const item = (act, label) => '<button type="button" data-menu="' + act + '">' + label + '</button>';
+    return [
+      publicHost && v.has_gist ? item('page', 'Copy Rundown link') : '',
+      isGone(v) ? '' : item('youtube', 'Copy YouTube link') + '<a href="' + esc(linkTo('youtube', v.id)) + '" target="_blank" rel="noopener">Open on YouTube</a>',
+      v.dropped ? item('undrop', 'Bring it back') : v.watched ? '' : item('drop', 'Not for me, hide it'),
+    ].join('');
+  }
+  function moreHTML(v) {
+    return menuItems(v) ? '<button type="button" class="more" data-action="more" aria-haspopup="true" aria-expanded="false" aria-label="More for this video" title="More"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>' : '';
+  }
+  function openRowMenu(btn, id) {
+    const v = byId(id), menu = $('rowMenu'), again = !menu.hidden && menuFor === id;
+    closeRowMenu();
+    closeGuessPop();
+    if (!v || again) return;
+    menuFor = id;
+    menuBtn = btn;
+    btn.setAttribute('aria-expanded', 'true');
+    menu.innerHTML = menuItems(v);
+    menu.hidden = false;
+    const r = btn.getBoundingClientRect(), below = r.bottom + 6;
+    menu.style.left = Math.max(8, Math.min(r.right - menu.offsetWidth, document.documentElement.clientWidth - menu.offsetWidth - 8)) + 'px';
+    menu.style.top = Math.max(8, below + menu.offsetHeight > window.innerHeight - 8 ? r.top - menu.offsetHeight - 6 : below) + 'px';
+    menu.firstElementChild.focus({ preventScroll: true });
+  }
+  function closeRowMenu() {
+    const menu = $('rowMenu');
+    if (menu.hidden) return;
+    const held = menu.contains(document.activeElement);
+    menu.hidden = true;
+    menuBtn.setAttribute('aria-expanded', 'false');
+    if (held) menuBtn.focus({ preventScroll: true });
+    menuFor = menuBtn = null;
+  }
+  $('rowMenu').addEventListener('click', async e => {
+    e.stopPropagation();
+    if (e.target.closest('a')) { setTimeout(closeRowMenu); return; } // after the link has opened
+    const item = e.target.closest('[data-menu]'), v = item && byId(menuFor), act = item && item.dataset.menu;
+    if (!v) return;
+    if (act === 'drop' || act === 'undrop') { closeRowMenu(); setDropped(v, act === 'drop'); return; }
+    const said = await copyText(linkTo(act, v.id));
+    item.textContent = said;
+    if (said === 'Copied') setTimeout(() => { if (item.isConnected) closeRowMenu(); }, 900); // not a menu opened since
+  });
+  document.addEventListener('click', e => { if (!$('rowMenu').contains(e.target)) closeRowMenu(); });
+  window.addEventListener('scroll', closeRowMenu, { passive: true });
+  window.addEventListener('resize', closeRowMenu);
 
   async function toggleQueue(id) {
     const v = byId(id);
@@ -3149,10 +3217,13 @@
       '<svg viewBox="0 0 24 24" aria-hidden="true">' + (tagIcons[t] || PLAIN_ICON) + '</svg><span class="pop">' + esc(t) + '</span></button>').join('') + '</span>' : '';
   }
   // Ours is the page anyone can read (public.py): a YouTube address with our name in it.
+  function linkTo(kind, id) { return kind === 'youtube' ? 'https://youtu.be/' + id : 'https://' + publicHost + '/watch?v=' + id; }
+  // "Copied", or with no clipboard the link itself, so it is at least shown.
+  async function copyText(link) {
+    try { await navigator.clipboard.writeText(link); return 'Copied'; } catch (e) { return link; }
+  }
   async function copyLink(btn) {
-    const link = btn.dataset.link === 'youtube' ? 'https://youtu.be/' + selectedId : 'https://' + publicHost + '/watch?v=' + selectedId;
-    let said = 'Copied';
-    try { await navigator.clipboard.writeText(link); } catch (e) { said = link; } // no clipboard: at least show it
+    const said = await copyText(linkTo(btn.dataset.link, selectedId));
     const pop = btn.querySelector('.pop');
     pop.textContent = said;
     if (said === 'Copied') setTimeout(() => { pop.textContent = btn.getAttribute('aria-label'); }, 2000);
@@ -3807,7 +3878,8 @@
 
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
-    if (!$('guessPop').hidden) closeGuessPop();
+    if (!$('rowMenu').hidden) closeRowMenu();
+    else if (!$('guessPop').hidden) closeGuessPop();
     else if (isFilterPanelOpen()) closeFilterPanel();
     else closeReader();
   });

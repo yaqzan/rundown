@@ -176,8 +176,23 @@ def _page(vid: str, found: dict | None, host: str) -> str:
         player, f"<h1>{escape(title)}</h1>",
         f'<p class="lede">{escape(expect)}</p>' if expect else "",
         f'<p class="meta">{escape(" · ".join(filter(None, meta)))}<br>{escape(need + ". ") if need else ""}{youtube}</p>',
-        f'<article>{_story(found["gist"], vid, post)}</article>',
+        _articles(vid, found, post),
         '<p class="meta">Written by Claude from the video’s transcript. It can be wrong.</p>'])), head)
+
+
+def _articles(vid: str, found: dict, post: dict) -> str:
+    """The summary; where there is a long version too, both, short first as on the board. No script: two radios."""
+    gist = found["gist"]
+    short = _story(gist, vid, post)
+    if not found.get("long"):
+        return f"<article>{short}</article>"
+    rest = re.search(r"\n\n\*\*(?:Worth watching yourself|One more thing)[\s\S]*", gist.replace("\r\n", "\n"))  # as on the board
+    # The long text's "##" lines are its chapters. In the rest of the page one is something else, and may be the owner's.
+    long = _story(found["long"].strip(), vid, {**post, "long": True}) + (_story(rest[0], vid, {**post, "long": False}) if rest else "")
+    minutes = {"short": post.get("read_min"), "long": found["video"].get("long_min")}
+    picks = "".join(f'<input type="radio" name="length" id="{k}"{" checked" if k == "short" else ""}>'
+                    f'<label for="{k}">{k.title()}{f", {n} min" if n else ""}</label>' for k, n in minutes.items())
+    return f'{picks}<article class="short">{short}</article><article class="long">{long}</article>'
 
 
 def _shell(title: str, body: str, head: str = "") -> str:
@@ -207,6 +222,11 @@ def _shell(title: str, body: str, head: str = "") -> str:
   .lede {{ margin: 0 0 12px; font: italic 23px/1.4 Georgia, serif; color: var(--fill); }}
   .meta {{ margin: 0; font-size: 15px; color: var(--grey); }}
   article {{ margin: 22px 0 28px; padding-top: 4px; border-top: 1px solid var(--line); font: 19px/1.66 Georgia, serif; }}
+  input[name=length] {{ position: absolute; opacity: 0; }}
+  label {{ display: inline-block; margin: 18px 8px 0 0; padding: 5px 16px; border: 1px solid var(--line); border-radius: 18px; font-size: 15px; cursor: pointer; }}
+  input:checked + label {{ background: var(--fill); border-color: var(--fill); color: var(--onfill); }}
+  input:focus-visible + label {{ outline: 3px solid var(--red-text); outline-offset: 2px; }}
+  #short:checked ~ article.long, #long:checked ~ article.short {{ display: none; }}
   h2 {{ margin: 34px 0 8px; font: 700 19px/1.3 Roboto, "Helvetica Neue", Arial, sans-serif; }}
   ul {{ padding-left: 22px; }} li + li {{ margin-top: 10px; }}
   ol {{ padding-left: 2em; }} ol.tall li + li {{ margin-top: 22px; }} li::marker {{ color: var(--grey); }}

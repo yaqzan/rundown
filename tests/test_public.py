@@ -71,6 +71,14 @@ class Public(unittest.TestCase):
                 self.assertNotIn(hidden, got.text)
         self.assertEqual(self.web.get("/watch?v=AAAAAAAAAAA").status_code, 404)
 
+    def test_a_long_version_is_there_too(self):
+        """The public link showed only the short one of a video that had both (owner, 2026-12-30)."""
+        with mock.patch.object(server, "wl_long", lambda vid: server.PlainTextResponse("## A chapter\n\nTold at length.")):
+            got = self.web.get("/watch?v=" + VID).text
+        for shown in ("It opens here", "A chapter", "Told at length"):
+            self.assertIn(shown, got)
+        self.assertNotIn("private-", got)
+
 
 if __name__ == "__main__":
     unittest.main()
