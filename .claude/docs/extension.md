@@ -77,7 +77,8 @@ approach"), then "Build the sync".
   **No timer** (owner, 2026-12-30: it marked videos they were a quarter through), and never without a scroll.
 - **Heard**: Listen reaching its end. While it is playing, scrolling marks nothing (owner: "just wait until the
   listen finishes"); paused, the scroll counts.
-- Neither marks where the verdict is "Watch it" or "Read it, then watch" (owner: "Yes, wait for watching").
+- Where the verdict is "Watch it" or "Read it, then watch", scrolling doesn't mark (owner: "Yes, wait for watching")
+  but Listen does (owner, 2026-12-30: "Finish them too").
 - **Blanks only**: never where `watched` is set or "Not for me", and never twice: an unticked video stays unticked
   (`wl/auto.json`). "Not for me" pressed on a page that hadn't heard of the mark wins over it. No grade; the video
   waits under Rank like any finished one.

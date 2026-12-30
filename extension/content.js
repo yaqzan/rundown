@@ -479,7 +479,7 @@
       keep('rundown-listened', { ...kept('rundown-listened', {}), [where]: noted / audio.duration });
     });
     audio.addEventListener('ended', () => { const all = kept('rundown-listened', {}); delete all[where]; keep('rundown-listened', all); });
-    audio.addEventListener('ended', () => { if (canBeRead(v)) markRead(v); });
+    audio.addEventListener('ended', () => markRead(v)); // the server leaves finished and hidden ones
     audio.addEventListener('play', () => theVideo()?.pause()); // one thing sounds at a time
     paint();
     if (j.voices.length > 1) {
@@ -567,7 +567,8 @@
   // -- read to the end: marked without a press (rundown/automark.py; wl.html has the same) --
   let stopReading = () => {};
   // Read: scrolled down until `end`, Finish under the review, is on screen. No timer, never without a scroll.
-  // While Listen is playing, scrolling marks nothing: its end does. Neither finishes what has to be watched.
+  // While Listen is playing, scrolling marks nothing: its end does. Reading doesn't finish what has to be watched,
+  // hearing it out does (owner).
   const canBeRead = v => !v.watched && !v.dropped && !mustWatch(v) && v.post?.watch_need !== 'adds';
   function whenRead(end, done) {
     stopReading();
