@@ -299,11 +299,11 @@ needed"). No YouTube button either: the player has its own link.
 
 - Selecting never needs a second click: any row opens the reader, gist or not. Videos without a gist
   show the pitch, a queue button and a transcript sample, and the review is only "Your guess".
-- **Long versions** (owner, 2026-12-27). Where a video has both (`long_min`, from `wl/long/`), "Short, 3 min / Long, 16 min" sits over the text, Short
-  first; the parts to watch and "One more thing" stay under either. A long text, or a video whose only summary is long (`post.long`), starts
+- **Long versions** (owner, 2026-12-27). Where a video has both (`long_min`, from `wl/long/`), "Short, 3 min / Long, 16 min" sits over the text, **Long
+  open** (owner, 2026-12-30: "Open Long first"), and the card and the verdict give its minutes; the parts to watch and "One more thing" stay under either. A long text, or a video whose only summary is long (`post.long`), starts
   with its chapters and their minutes ("a long wall of text" without them). A tap goes there. "You were here" marks the last chapter
-  reached, and Long stays picked for that video, on that device only (`rundown-wl-places`: the chapter; below 0 = back on Short).
-  The public page offers the same two, Short first, without the chapter list (two radios, no script: `public.py:_articles`).
+  reached, and Short, once picked, stays picked for that video, on that device only (`rundown-wl-places`: the chapter; below 0 = Short).
+  The public page offers the same two, Long open, without the chapter list (two radios, no script: `public.py:_articles`).
 - **Your review**: how it ranks (below), was the gist enough, how you finished it ("Read the gist" and
   "Watched it", **two toggles**, either or both; owner: no "Both" button), note, then **one button** (owner,
   2026-12-24): "Finish", or once it is logged done, a disabled "✓ Finished" "and thats it", with no undo link. Changing

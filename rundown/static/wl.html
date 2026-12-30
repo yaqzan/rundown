@@ -1085,11 +1085,11 @@
   // Two numbers on the picture, the one to do lit. Both lit: read it, and it is
   // worth watching too. No reading time = no gist yet.
   function tagsHTML(v) {
-    const readMin = v.post && v.post.read_min, watch = mustWatch(v) && !isGone(v);
+    const mins = readMin(v), watch = mustWatch(v) && !isGone(v);
     const both = !watch && !isGone(v) && v.post && v.post.watch_need === 'adds';
-    const say = watch ? 'Watch it' : both ? 'Read it, and watch it if you have time' : readMin ? 'Read it' : '';
+    const say = watch ? 'Watch it' : both ? 'Read it, and watch it if you have time' : mins ? 'Read it' : '';
     return '<span class="tags"' + (say ? ' title="' + say + '"' : '') + '>' +
-      (readMin ? '<span class="tag' + (watch ? '' : ' lit') + '">' + glyph('read') + '<span class="sr">Gist </span>' + readMin + '<span class="unit"> min</span></span>' : '') +
+      (mins ? '<span class="tag' + (watch ? '' : ' lit') + '">' + glyph('read') + '<span class="sr">Gist </span>' + mins + '<span class="unit"> min</span></span>' : '') +
       (v.duration_s > 0 ? '<span class="tag' + (watch || both ? ' lit' : '') + '"><span class="sr">Video </span>' + fmtLength(v.duration_s) + '</span>' : '') +
       (say ? '<span class="sr">' + say + '</span>' : '') + '</span>';
   }
@@ -3159,7 +3159,7 @@
     const p = v.post;
     if (!p || !p.watch_need) return '';
     const gone = isGone(v), way = verdictOf(v), watch = way === 'watch', both = way === 'both';
-    const read = p.read_min, seen = minutes(v), took = n => n ? ', ' + n + ' min' : '';
+    const read = readMin(v), seen = minutes(v), took = n => n ? ', ' + n + ' min' : '';
     // The reading page's link sits by the words about reading, YouTube's by those about watching (owner, 2026-12-26).
     const page = publicHost ? copyHTML('page', 'Copy the public link') : '', tube = gone ? '' : copyHTML('youtube', 'Copy the YouTube link');
     const split = both && read && seen; // the headline names both, so it holds both
@@ -3450,15 +3450,17 @@
       '<button type="button" class="big" data-action="opinion">' + (j.state === 'failed' ? 'Try again' : 'Claude’s take') + '</button>';
   }
 
-  // A long video that had a short summary has a long one beside it (wl/long). Where you stopped in a long one is kept
-  // on this device: {id: chapter}, 0 = just begun; below 0 = back on the short one, -1 - chapter.
+  // A long video that had a short summary has a long one beside it (wl/long), and the long one opens (owner,
+  // 2026-12-30). Kept on this device: {id: chapter} in the long one; below 0 = you picked the short one, -1 - chapter.
   let places = {};
   try { places = JSON.parse(localStorage.getItem('rundown-wl-places') || '{}'); } catch (e) { /* start empty */ }
   function setPlace(id, n) {
     places[id] = n;
     try { localStorage.setItem('rundown-wl-places', JSON.stringify(places)); } catch (e) { /* storage blocked: this visit only */ }
   }
-  function longPicked(v) { return !!v.long_min && places[v.id] >= 0; }
+  function longPicked(v) { return !!v.long_min && !(places[v.id] < 0); }
+  // Minutes to read what opens: the card and the verdict say this one.
+  function readMin(v) { return longPicked(v) ? v.long_min : v.post && v.post.read_min; }
   function lengthsHTML(v) {
     if (!v.long_min) return '';
     const long = longPicked(v), min = v.post && v.post.read_min;
@@ -3467,7 +3469,10 @@
   }
   function pickLength(v, long) {
     if (long === longPicked(v)) return;
-    setPlace(v.id, v.id in places ? -1 - places[v.id] : 0);
+    setPlace(v.id, -1 - (places[v.id] || 0));
+    const verdict = $('readText').querySelector('.verdict');
+    if (verdict) verdict.outerHTML = needHTML(v);
+    refreshRow(v.id);
     $('readText').querySelectorAll('.lengths button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.action === 'long') === long)));
     fillGist(v.id);
     showListen(v);

@@ -181,7 +181,7 @@ def _page(vid: str, found: dict | None, host: str) -> str:
 
 
 def _articles(vid: str, found: dict, post: dict) -> str:
-    """The summary; where there is a long version too, both, short first as on the board. No script: two radios."""
+    """The summary; where there is a long version too, both, the long one open as on the board. No script: two radios."""
     gist = found["gist"]
     short = _story(gist, vid, post)
     if not found.get("long"):
@@ -190,7 +190,7 @@ def _articles(vid: str, found: dict, post: dict) -> str:
     # The long text's "##" lines are its chapters. In the rest of the page one is something else, and may be the owner's.
     long = _story(found["long"].strip(), vid, {**post, "long": True}) + (_story(rest[0], vid, {**post, "long": False}) if rest else "")
     minutes = {"short": post.get("read_min"), "long": found["video"].get("long_min")}
-    picks = "".join(f'<input type="radio" name="length" id="{k}"{" checked" if k == "short" else ""}>'
+    picks = "".join(f'<input type="radio" name="length" id="{k}"{" checked" if k == "long" else ""}>'
                     f'<label for="{k}">{k.title()}{f", {n} min" if n else ""}</label>' for k, n in minutes.items())
     return f'{picks}<article class="short">{short}</article><article class="long">{long}</article>'
 
