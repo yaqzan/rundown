@@ -63,6 +63,8 @@ const ASKS = {
   syncSend: (id, body) => call('/api/wl/sync', body),
   syncWatched: (id, body) => call('/api/wl/sync/watched', body), // sync.js: how far videos were played
   auto: (id, { via }) => call('/api/wl/auto', { seen: { [id]: via } }), // content.js: a summary read to its end
+  youtubeNext: () => call('/api/wl/youtube/next', {}), // sync.js: what was read, to count as watched
+  youtubeDone: (id, body) => call('/api/wl/youtube/done', body),
   leavingNext: () => call('/api/wl/leaving/next'), // sync.js: finished and ranked, or said Remove for
   leavingDone: (id, body) => call('/api/wl/leaving/done', body),
 };

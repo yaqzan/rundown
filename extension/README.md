@@ -15,8 +15,14 @@ the video. Then a short review form: whether the summary was enough, how you fin
 opens your board, where you say where it goes among the ones before. Each new summary uses your Claude subscription, the same as a pasted link.
 
 **Your Watch Later, kept current.** While a YouTube page is open, it reads your Watch Later list about every half hour
-and sends the new ones to Rundown, which summarizes them. It opens no video, so nothing lands in your watch
-history.
+and sends the new ones to Rundown, which summarizes them.
+
+**What you read counts as watched on YouTube.** Finish a video by its summary alone and, while a YouTube page is open
+here, YouTube is told you watched it, so your history and recommendations know. Nothing plays: it sends what YouTube's
+own player sends, and the video shows in your history, at its end. It waits at least 10 minutes (untick it or press
+"Not for me" in that time and nothing is sent) and goes a few videos about every half hour. What you read before is
+only listed, for `python scripts/youtube_watched.py --apply`. YouTube doesn't document this, so it can stop working;
+the board then says so.
 
 **Marking what you've finished.** Watch a video to 80% anywhere you're signed in to YouTube (phone and TV too, with
 watch history on) and it counts as finished the next time a YouTube page is open here. So does a summary you scroll to
@@ -46,6 +52,7 @@ After you pull a new version of Rundown, press reload on the extension's card, t
   server and no tracking.
 - It reads your YouTube watch history for how far you played each video, and sends the video ids and percentages to your
   own Rundown, which keeps the ids of the latest ones to know where to stop next time.
+- It adds the videos you finished by reading to your YouTube watch history.
 - It reads your Watch Later with the sign-in your browser already has. No password or cookie is stored or sent to
   Rundown.
 

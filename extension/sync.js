@@ -2,7 +2,8 @@
 // far you have played things, from your watch history (rundown/automark.py marks what you finished);
 // the server says when a read is due and when it has read enough (rundown/wlsync.py). When
 // you open the list itself, it takes off what you've finished and graded, and what you said Remove for.
-// Both use the login the browser already has and open no video, so nothing lands in your history.
+// It tells YouTube you watched the ones you read (rundown/ytwatched.py). All of it uses the login the
+// browser already has and plays nothing.
 (() => {
   const LIST = 'WL';
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -138,6 +139,7 @@
     }
   }
 
+  // Returns who is signed in once the list read is taken: only then is this the library's account.
   async function read() {
     let page = await first();
     const ids = [], you = page.you;
@@ -145,7 +147,7 @@
       if (!page.ids.length) throw new Error('read no videos off the list');
       ids.push(...page.ids);
       const said = await tell('syncSend', { ids, end: !page.next });
-      if (!said.more) return said.ok; // taken, or the server has noted why not
+      if (!said.more) return said.ok && you; // taken, or the server has noted why not
       await pause();
       page = await more(page.next, you);
     }
@@ -182,6 +184,46 @@
     await tell('syncWatched', { rows: all, end: true, catch_up: true });
   }
 
+  // Tells YouTube a video was watched with the two reports its own player sends, at the video's end.
+  // Nothing plays.
+  const CPN = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_';
+  async function report(id, you) {
+    const html = await (await get('/watch?v=' + id)).text();
+    const player = /var ytInitialPlayerResponse\s*=\s*(\{.*?\});(?:var |<\/script>)/s.exec(html);
+    const said = player && JSON.parse(player[1]);
+    if (/^(ERROR|UNPLAYABLE)$/.test(said?.playabilityStatus?.status)) return 'gone';
+    const at = said?.playbackTracking;
+    if (!at) throw new Error("couldn't find how to report it");
+    const headers = { 'X-Goog-AuthUser': you.user };
+    if (you.page) headers['X-Goog-PageId'] = you.page;
+    const cpn = [...crypto.getRandomValues(new Uint8Array(16))].map(b => CPN[b & 63]).join('');
+    for (const key of ['videostatsPlaybackUrl', 'videostatsWatchtimeUrl']) {
+      const url = new URL(at[key].baseUrl);
+      const end = String(Math.max(Number(url.searchParams.get('len') || 1.5) - 1, 0));
+      const sent = { ver: '2', cpn, cmt: end, el: 'detailpage' };
+      if (key === 'videostatsWatchtimeUrl') Object.assign(sent, { st: '0', et: end }); // the stretch watched
+      for (const [name, value] of Object.entries(sent)) url.searchParams.set(name, value);
+      await get(url.pathname + url.search, { headers }); // theirs is on s.youtube.com; ours answers the same
+    }
+  }
+
+  // What the server says was read, then a look at the history for which of them landed.
+  async function tellWatched(you) {
+    const { ids } = await tell('youtubeNext');
+    if (!ids?.length) return;
+    const gone = [];
+    for (const id of ids) {
+      try { if (await report(id, you) === 'gone') gone.push(id); }
+      catch (e) { if (e instanceof Refused) throw e; }
+      await pause();
+    }
+    await sleep(5000);
+    // A video opened to read its summary is in the history already, barely played: only a full bar counts.
+    const { seen } = played((await open('/feed/history')).data);
+    const there = new Set(seen.filter(([, percent]) => percent >= 80).map(([id]) => id));
+    await tell('youtubeDone', { ids: ids.filter(id => there.has(id) || gone.includes(id)) });
+  }
+
   async function look() {
     if (busy) return;
     busy = true;
@@ -189,9 +231,11 @@
       const said = await tell('syncDue');
       if (said.due) {
         try {
-          if (await read()) { // not this library's list: its history isn't either
+          const you = await read();
+          if (you) { // not this library's list: its history isn't either
             await history();
             if (said.catch_up) await catchUp();
+            await tellWatched(you);
           }
         }
         catch (e) { await tell('syncSend', { error: e.message, throttled: e instanceof Refused }); }

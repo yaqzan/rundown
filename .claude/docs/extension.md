@@ -1,4 +1,4 @@
-# The YouTube extension (`extension/`): the button, the Watch Later sync and removals
+# The YouTube extension (`extension/`): the button, the Watch Later sync, watch history and removals
 
 Owner, 2026-12-25: "on a YouTube video I can click a button and this just generates the whole pipeline
 and maybe display it underneath right above the comments." An unpacked Manifest V3 extension, no build step.
@@ -82,6 +82,25 @@ approach"), then "Build the sync".
 - **Blanks only**: never where `watched` is set or "Not for me", and never twice: an unticked video stays unticked
   (`wl/auto.json`). "Not for me" pressed on a page that hadn't heard of the mark wins over it. No grade; the video
   waits under Rank like any finished one.
+
+## Read counts as watched on YouTube (`rundown/ytwatched.py`, `sync.js` `tellWatched`)
+
+Owner (2026-12-31): "mark a YouTube video as watched after I've read the summary within YouTube system, so it tracks
+my algorithm", then "Build and test one".
+- **No playback, no window**: it sends the two reports YouTube's player sends (the `playbackTracking` addresses on the
+  watch page, `cmt`/`et` at the end), as `yt-dlp --mark-watched` does. Proven 2026-12-31: the video was at the top of
+  the history at 100%. Undocumented, so it can stop working. Whether it moves recommendations as a played video does
+  is unknown. **If history takes them but the feed ignores them**, the fallback discussed is real muted playback in a
+  Chrome on a hidden Win32 desktop (Archivist `scraper/browser_window.py`), signed in by the owner.
+- **Which**: finished, `consumed_via` "gisted", not "Not for me", 10 minutes after the later of the review and the
+  tick (YouTube can't be told to forget).
+  "watched"/"both" were played, so they are there already. What was read before the first run is held back:
+  `python scripts/youtube_watched.py` lists it, `--apply [ids]` asks for it.
+- **When**: only after a Watch Later read that was taken (the proof that this browser is signed in to the library's
+  account: a second account would get the reports otherwise), 5 at most, so about every half hour.
+- A video is done only when the history shows it with a bar of 80% or more (one opened to read its summary is there
+  already, barely played), seen right after or at a later history read; one YouTube no longer plays is closed off.
+  Three tries without that and it is left; the board's sync line says so (history paused, or YouTube changed).
 
 ## Removals (`sync.js` `clear()`)
 

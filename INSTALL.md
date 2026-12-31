@@ -120,7 +120,8 @@ as good as a password, and YouTube makes it stop working before long.
 
 ## 5. Optional: the browser extension
 
-A Rundown button on YouTube, and new Watch Later videos added by themselves. **Ask user** to load it, since browsers
+A Rundown button on YouTube, new Watch Later videos added by themselves, and what you read counted as watched in your
+YouTube history. **Ask user** to load it, since browsers
 don't let programs do that: [`extension/README.md`](extension/README.md).
 
 **Check:** a YouTube video shows a **Rundown** button beside Subscribe.

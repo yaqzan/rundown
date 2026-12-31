@@ -27,6 +27,7 @@ Endpoints:
   GET/POST /api/wl/listen, GET /api/wl/audio - a summary read aloud: ask for it, how it is going, the MP3 (own devices)
   GET/POST /api/wl/sync, POST /api/wl/sync/due - new adds on Watch Later, read by the browser extension
   POST /api/wl/auto, POST /api/wl/sync/watched - mark what was read or watched (rundown/automark.py)
+  POST /api/wl/youtube/next, /done - what was read, to be counted as watched on YouTube (rundown/ytwatched.py)
   GET /api/wl/rank/next         - what to ask next: six videos to order, or one to place (rundown/ranks.py)
   POST /api/wl/rank             - keep that answer
   POST /api/wl/unrank           - take one answer back
@@ -62,7 +63,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import config, data, leaving, listen, opinions, public, ranks, saved, search, shown, summarize, wlsync
-from . import automark
+from . import automark, ytwatched
 from .extractors import ExtractionError, extract
 from .models import Segment, TranscriptResult
 from .gistparts import clean_parts
@@ -1152,7 +1153,37 @@ def wl_sync(body: _WlSyncBody):
 
 @app.get("/api/wl/sync")
 def wl_sync_state():
-    return {"ok": True, **wlsync.report(_WL_ROOT)}
+    said = wlsync.report(_WL_ROOT)
+    lost = len(ytwatched.failed(_WL_ROOT, *_wl_marks()))
+    if lost and not said.get("problem"):
+        said["problem"] = f"YouTube didn't take {lost} you read (is your watch history paused?)"
+    return {"ok": True, **said}
+
+
+def _wl_marks() -> tuple[dict, dict]:
+    with _wl_ratings_lock:
+        ratings = _wl_load_ratings()
+    with _wl_evals_lock:
+        return ratings, _wl_load_evals()
+
+
+class _WlYoutubeBody(BaseModel):
+    ids: list[str] = []
+
+
+@app.post("/api/wl/youtube/next")
+def wl_youtube_next():
+    """What the extension should now tell YouTube was watched (ytwatched.py). None while YouTube is being left alone."""
+    if wlsync.quiet(_WL_ROOT):
+        return {"ok": True, "ids": []}
+    return {"ok": True, "ids": ytwatched.take(_WL_ROOT, *_wl_marks())}
+
+
+@app.post("/api/wl/youtube/done")
+def wl_youtube_done(body: _WlYoutubeBody):
+    """The extension: these are in the watch history."""
+    ytwatched.done(_WL_ROOT, body.ids)
+    return {"ok": True}
 
 
 def _wl_auto_mark(seen: dict[str, str]) -> list[str]:
@@ -1222,6 +1253,7 @@ def wl_sync_watched(body: _WlWatchedBody):
         automark.catch_up(_WL_ROOT, body.rows)
         wlsync.settled(_WL_ROOT)
         return {"ok": True, "more": False}
+    ytwatched.done(_WL_ROOT, [v for v, percent in body.rows if percent >= automark.WATCHED])
     found = automark.history(_WL_ROOT, body.rows, body.end)
     if found is None:
         return {"ok": True, "more": True}

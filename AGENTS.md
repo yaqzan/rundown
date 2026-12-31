@@ -93,6 +93,7 @@ watch-later.md "Data location".
 - `scripts/topic_page.py` — one page about a whole topic (the Topics tab).
 - `rundown/wlsync.py` — new Watch Later adds, read by the extension (`extension/sync.js`).
 - `rundown/automark.py` + `scripts/auto_mark.py` — marks what was watched on YouTube, or scrolled or heard to the end (extension.md).
+- `rundown/ytwatched.py` + `scripts/youtube_watched.py` — what you read is reported to YouTube as watched (extension.md).
 - `rundown/shown.py` — what the feed has shown (`wl/shown.json`), for the daily "For you" order.
 - `rundown/search.py` — search inside summaries and transcripts (SQLite full text, `wl/search.db`, a cache).
 - `rundown/saved.py` — the phone's share button and pasted links: one video onto the list (share: transcript in the background).

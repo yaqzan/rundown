@@ -31,6 +31,7 @@ stage is resumable and rerunnable.
 | gist-queue.json | curate_queue + board + skill | pending/done/skipped gist work |
 | saved.json | rundown/saved.py | videos added one at a time (share button, pasted link, or the sync; `listed` = when read off YouTube's list), and which still owe a transcript |
 | sync.json | rundown/wlsync.py | when the extension's next read of Watch Later is due, the last good one, why the last one failed |
+| youtube.json | rundown/ytwatched.py | read videos reported to YouTube as watched, and the older ones held back (extension.md) |
 | auto.json | rundown/automark.py | videos marked by themselves or unticked (neither again), where the last watch-history read began, the catch-up's list (extension.md "Watched and read") |
 | left.json | mark_left | videos no longer on the list: `removed` (owner took it off = watched) or `gone` (private/deleted) |
 | shown.json, events.jsonl | rundown/shown.py | what the feed passed over (today's draw), and every showing, opening, finish and grade (what "For you" leans on) |
