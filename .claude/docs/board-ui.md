@@ -402,14 +402,14 @@ never a 500.
   controller (`Start-Process ... server.ps1 restart -Service <app service> -Wait`,
   NEVER piped). A page that needs a new server field or route goes in after the restart: build it in a copy
   (2026-12-24: wl.html saved here asked for `/jobs.js` before the server had it, and the live board broke for minutes).
-- Verify on a temp instance, port 7779; kill it by PID; never touch
-  7778 or its process tree. Check the port is free first: another session's instance there answers with its own old
-  code. Then take any other free port.
+- Verify on a throwaway copy, `scripts/scratch_app.py` (own port and server, cut off from YouTube and Claude;
+  `--real N` for one that takes writes); never touch 7778 or its process tree.
 - **No browser-pane verification in agents** (owner directive 2026-07-29 —
   the pane wedges under automation): verify mechanically — `node --check`
   the extracted script block, python import check, unit tests, API probes, and
-  for behaviour the page in jsdom against a scratch copy on 7779 with the sample
-  as a writable `wl/`. Visual QA is the owner's job.
+  for behaviour the page in a scratch copy (`scratch()`, then `app.page("laptop")`), or in jsdom pointed at
+  `app.url`. The board's search box does nothing until its list has loaded, and the page drops its query string
+  on load. Visual QA is the owner's job.
 - Production wl/ data files are live user data: never reset/bulk-modify;
   test writes on one old-era video, restored byte-exact; treat concurrent
   growth (summaries/, ratings.json) as normal during verification.

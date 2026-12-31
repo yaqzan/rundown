@@ -114,16 +114,17 @@ Owner (2026-12-25): asked whether the extension ever removed watched videos, the
 - Known limits: it does not check which YouTube account is signed in beyond the wrong-account quiet; a video finished
   and ranked before it was put on the list is removed on the next visit.
 
-**Testing.** Load a copy with the port changed to 7779 in `background.js` and `manifest.json`, against a throwaway copy
-of the app and `wl/`, in Playwright: `launch_persistent_context(channel="msedge", headless=True)` with `--load-extension`.
-The fake watch page needs `ytd-watch-metadata #top-row #owner`, `ytd-comments#comments` in `#below`, a
+**Testing.** Run a copy of the app with `scripts/scratch_app.py` (`scratch(real=N)`), get the extension pointed at it with
+`extension_copy(app.port, app.root / "ext")`, and load that in Playwright:
+`launch_persistent_context(channel="msedge", headless=True)` with `--load-extension`. Edge has other service workers:
+take the one whose address ends in `/background.js` and that has `ASKS`. The fake watch page needs `ytd-watch-metadata #top-row #owner`, `ytd-comments#comments` in `#below`, a
 `#movie_player video`, and YouTube's `require-trusted-types-for 'script'` header (give `wait_for_function` a function,
-not an expression). Point the copy's `TAILNET` somewhere dead, or a stopped test server sends it to the live one.
+not an expression).
 The owner has to press reload on the extension's card after a change, then reload any open YouTube tab.
 For removals, answer `youtube.com` from `context.route` (a fake list page and `edit_playlist`): nothing real is
 touched. A fake list the library doesn't hold trips the wrong-account quiet, so set `next` in `sync.json` far ahead.
-For the sync, also patch `LIST` in `sync.js` to a public playlist (a channel's uploads, `UU...`), stub the transcript
-fetch in the copy, and compare what was added with yt-dlp's listing of the same playlist.
+For the sync, also patch `LIST` in `sync.js` to a public playlist (a channel's uploads, `UU...`) and compare the ids
+added with yt-dlp's listing of the same playlist (the scratch copy fetches no transcripts).
 For marking, fake `/feed/history` too: the first history read only lists, so a second one (drop `next` in `sync.json`,
 reload) is what marks. A route on all of `youtube.com` also starves the board's embedded player, which then throws
 `writeEmbed is not defined`: that one is the test's doing.

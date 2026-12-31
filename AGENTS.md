@@ -91,6 +91,7 @@ watch-later.md "Data location".
 - `rundown/static/jobs.js` — pasted links being summarized in the background, on the board and the paste page.
 - `rundown/leaving.py` + `scripts/leaving.py` + `scripts/wl-remove.js` — videos on their way off YouTube's Watch Later: staged, confirmed, removed.
 - `scripts/topic_page.py` — one page about a whole topic (the Topics tab).
+- `scripts/scratch_app.py` — a throwaway copy of the app, its server and a headless Edge page, to test against (usage in its docstring).
 - `rundown/wlsync.py` — new Watch Later adds, read by the extension (`extension/sync.js`).
 - `rundown/automark.py` + `scripts/auto_mark.py` — marks what was watched on YouTube, or scrolled or heard to the end (extension.md).
 - `rundown/ytwatched.py` + `scripts/youtube_watched.py` — what you read is reported to YouTube as watched (extension.md).
@@ -124,7 +125,7 @@ before the increment is done, every time.
   2026-07-29 — the pane wedges under automation): verify mechanically —
   `node --check` the extracted `<script>` block, a Python `ast.parse` import
   check on `server.py`, `unittest discover tests`, curl/Invoke-RestMethod API
-  probes against a temp instance on port 7779. Full detail in
+  probes against a scratch copy (`scripts/scratch_app.py`). Full detail in
   `.claude/docs/board-ui.md`'s "Deploy + verify rules". Visual QA is the
   owner's job, not the agent's.
 - Nothing personal in tracked files: no real titles/channels/ids, no machine
