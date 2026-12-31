@@ -556,8 +556,8 @@
     body.reading #readHead, body.reading .readtext { grid-column: 1; justify-self: center; width: 100%; max-width: 816px; padding-inline: 28px; }
     body.reading #readHead { grid-row: 4; margin-top: 14px; display: flex; flex-direction: column; gap: 4px; }
     /* The parts bar is the video's timeline: same width, on the stage, to scale (no labels to stretch it; owner,
-       2026-12-25). 12px in at each end, about where YouTube draws its own. */
-    body.reading #parts { grid-column: 1 / -1; grid-row: 3; justify-self: center; width: max(480px, min(100% - 128px, (100vh - var(--head) - var(--under) - var(--strip, 0px) - 28px) * 16 / 9)); width: max(480px, min(100% - 128px, (100dvh - var(--head) - var(--under) - var(--strip, 0px) - 28px) * 16 / 9)); padding: 6px 12px; }
+       2026-12-25). 30px in at each end, where YouTube's own bar starts and stops at every width (measured 2026-12-31). */
+    body.reading #parts { grid-column: 1 / -1; grid-row: 3; justify-self: center; width: max(480px, min(100% - 128px, (100vh - var(--head) - var(--under) - var(--strip, 0px) - 28px) * 16 / 9)); width: max(480px, min(100% - 128px, (100dvh - var(--head) - var(--under) - var(--strip, 0px) - 28px) * 16 / 9)); padding: 6px 30px; }
     body.reading .partbar { gap: 0; }
     body.reading .partbar > * { height: 8px; min-width: 0; border-radius: 2px; }
     body.reading .partbar button { position: relative; min-width: 3px; padding: 0; font-size: 0; }

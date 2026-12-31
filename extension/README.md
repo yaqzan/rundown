@@ -3,7 +3,7 @@
 For Edge and Chrome. It works with the Rundown server on your own computer, so
 [install that first](../INSTALL.md).
 
-![The Rundown button beside Subscribe on a YouTube video](../docs/extension-button.webp)
+![Rundown beside Subscribe: solid on a video with a summary, dashed on one without](../docs/extension-button.webp)
 
 **A button on every video.** Rundown, beside Subscribe, shows what a press will do: solid with a lines icon, the
 summary is already written and opens (press again to close it); dashed with a plus, there is none yet. Press that one and the video joins your
