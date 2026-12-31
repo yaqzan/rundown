@@ -151,8 +151,8 @@ the model's page lists them). Restart the server.
 tailscale serve --bg --https=8443 http://127.0.0.1:7778
 ```
 
-**Check:** `https://<machine>.<tailnet>.ts.net:8443/wl` opens on the phone (`tailscale status` shows the name). Use
-`serve`, never `funnel`: Funnel is public.
+**Check:** `https://<machine>.<tailnet>.ts.net:8443/wl` opens on the phone (`tailscale serve status` shows the address).
+Use `serve`, never `funnel`: Funnel is public.
 
 For a name you can remember, [`ops/tailscale/docker-compose.yml`](ops/tailscale/docker-compose.yml) puts it at
 `http://rundown` with a small Tailscale node and Caddy in Docker. The steps are at the top of that file.
@@ -169,13 +169,15 @@ minute or so, and the summary a minute or two after that.
 ## 7. Optional: share summaries publicly
 
 Anyone with a link can read one video's summary. They can't see the list, your grades, your notes or transcripts, and
-they can't add or change anything. It needs a domain on Cloudflare and `cloudflared`. **Ask user** first: this puts pages
-on the open internet, and anyone who tries a video's id there learns whether it has a summary.
+they can't add or change anything. It needs a domain on Cloudflare and `cloudflared`
+(`winget install --id Cloudflare.cloudflared`). **Ask user** first: this puts pages on the open internet, and anyone who
+tries a video's id there learns whether it has a summary.
 
 1. `cloudflared tunnel login`, then `cloudflared tunnel create rundown`
 2. Copy `ops/cloudflared-config.example.yml` to `ops/cloudflared-config.yml` and fill in the tunnel id, the path to its
    credentials file, and the name you want, such as `rundown.example.com`.
-3. Put the same name in `.env`: `RUNDOWN_PUBLIC_HOST=rundown.example.com`. Restart the server.
+3. Put the same name in `.env`: ``Add-Content .env "`nRUNDOWN_PUBLIC_HOST=rundown.example.com"``. Restart the server. (In
+   Windows PowerShell, don't write `.env` with `>`: Rundown can't read the result.)
 4. Check the lock **before** it is reachable. The first must say 404 and the second 200:
 
    ```powershell
@@ -195,8 +197,11 @@ To reach the whole board over the internet without Tailscale, leave `RUNDOWN_PUB
 ## 8. Optional: keep it running
 
 [`ops/windows/README.md`](ops/windows/README.md) registers a task that starts Rundown at logon and restarts it, and the
-tunnel, when they go down. `ops\windows\install-gist-task.ps1` adds a daily run that summarizes any saved link that was
-missed.
+tunnel, when they go down. This adds a daily run that summarizes any saved link that was missed:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File ops\windows\install-gist-task.ps1
+```
 
 ## Updating
 
@@ -205,11 +210,30 @@ git pull
 powershell -ExecutionPolicy Bypass -File setup.ps1
 ```
 
-Restart the server. If anything in `extension/` changed, press reload on its card in `edge://extensions`, then reload any
-open YouTube tab.
+Restart the server. One that the watchdog started has no window: this stops it, and the watchdog starts it again
+within 5 minutes.
+
+```powershell
+Stop-Process -Id (Get-NetTCPConnection -LocalPort 7778 -State Listen).OwningProcess
+```
+
+If anything in `extension/` changed, press reload on its card in `edge://extensions`, then reload any open YouTube tab.
 
 ## Removing it
 
-`ops\windows\uninstall-tasks.ps1` if you registered the watchdog, and
-`ops\windows\uninstall-tasks.ps1 -TaskName 'Rundown Gists'` for the daily run. Remove the extension from the browser. Then
-delete the folder. **Ask user** first: `wl/` inside it holds their list, summaries and ratings, and there is no other copy.
+If you registered the watchdog, run the first line; if you added the daily run, the second:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File ops\windows\uninstall-tasks.ps1
+powershell -ExecutionPolicy Bypass -File ops\windows\uninstall-tasks.ps1 -TaskName 'Rundown Gists'
+```
+
+Stop the server (the command under Updating) and the tunnel, if you made one: Windows won't delete a folder that is
+in use.
+
+```powershell
+Get-CimInstance Win32_Process -Filter "Name='cloudflared.exe' AND CommandLine LIKE '%run rundown%'" | ForEach-Object { Stop-Process -Id $_.ProcessId }
+```
+
+Remove the extension from the browser. Then delete the folder. **Ask user** first: `wl/` inside it holds their
+list, summaries and ratings, and there is no other copy.

@@ -55,7 +55,10 @@ try {
     Write-Host "Registered task: $TaskName (every 5 min + at logon)"
 } catch {
     Write-Host "Register-ScheduledTask failed ($($_.Exception.Message.Trim())) - falling back to schtasks"
-    schtasks /create /tn "$TaskName" /sc minute /mo 5 /tr "wscript.exe $argString" /f
+    # Windows PowerShell passes quotes inside an argument on only when they are escaped; Legacy makes
+    # PowerShell 7 do the same. Without this a folder with a space in its path breaks the command.
+    $PSNativeCommandArgumentPassing = 'Legacy'
+    schtasks /create /tn "$TaskName" /sc minute /mo 5 /tr ("wscript.exe $argString" -replace '"', '\"') /f
     if ($LASTEXITCODE -ne 0) { throw "schtasks fallback failed with exit code $LASTEXITCODE" }
     Write-Host "Registered task: $TaskName (every 5 min, current user)"
 }

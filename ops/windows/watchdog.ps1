@@ -91,13 +91,13 @@ function Start-Piece {
     param([string]$Svc)
     if ($Controller) {
         Start-Process powershell.exe -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass',
-            '-File', $Controller, 'start', '-Service', $Svc -WindowStyle Hidden -Wait
+            '-File', "`"$Controller`"", 'start', '-Service', $Svc -WindowStyle Hidden -Wait
     } elseif ($Svc -eq $AppService) {
         Start-Process $Python -ArgumentList '-u', '-m', 'rundown', '--serve', '--port', $Port `
             -WorkingDirectory $Root -WindowStyle Hidden `
             -RedirectStandardOutput (Join-Path $LogDir 'app.log') -RedirectStandardError (Join-Path $LogDir 'app.err.log')
     } else {
-        Start-Process cloudflared -ArgumentList 'tunnel', '--config', $TunnelConfig, 'run', $Tunnel `
+        Start-Process cloudflared -ArgumentList 'tunnel', '--config', "`"$TunnelConfig`"", 'run', $Tunnel `
             -WorkingDirectory $Root -WindowStyle Hidden `
             -RedirectStandardOutput (Join-Path $LogDir 'tunnel.log') -RedirectStandardError (Join-Path $LogDir 'tunnel.err.log')
     }
