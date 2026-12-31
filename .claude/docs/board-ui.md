@@ -132,7 +132,8 @@ The phone reaches this computer over Tailscale, sometimes through a relay, so by
 - **Search looks inside too.** Titles and channels match as you type; words in summaries and transcripts come
   from `/api/wl/search` a moment later (3 letters and up, 500 at most), under the title matches: the exact phrase in a
   summary, its words there, then transcripts, best first within each (by closeness alone, D videos led). With
-  the line that matched on the card. A word also finds longer ones that start with it. Any sort but Best first applies to all of them alike. A failed call says so next to the count.
+  the line that matched on the card. The "Worth watching yourself" list is not searched: some pages hide it, and it says why a clip is
+  worth seeing, not what the video says. A word also finds longer ones that start with it. Any sort but Best first applies to all of them alike. A failed call says so next to the count.
 - Filter opens with **Quick picks**: under 15 min (the video), practical (`purpose`, so only with a gist).
 - Default sort is **For you** (owner, 2026-12-23: "the same ordered list becomes pretty stale"). `drawOrder`: score plus
   luck (Gumbel noise, `LOOSE` points a step), one draw a day for every device, turning at 5 AM; drawn over the whole list and kept, so

@@ -774,7 +774,8 @@
   const textCache = new Map(); // gist key = video_id, excerpt key = video_id + ':excerpt'
 
   if (location.hash.startsWith('#key=')) {
-    localStorage.setItem('rundown-key', decodeURIComponent(location.hash.slice(5)));
+    const saved = localStorage.getItem('rundown-key'), key = decodeURIComponent(location.hash.slice(5));
+    if (!saved || saved === key || confirm('Replace the key saved in this browser with the one in this link?')) localStorage.setItem('rundown-key', key);
     history.replaceState(null, '', location.pathname + location.search);
   }
 

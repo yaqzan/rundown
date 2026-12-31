@@ -160,7 +160,8 @@
   // One-time key provisioning: open /#key=XXXX once and it's stored locally.
   // (Fragments never leave the browser, so the key stays out of server logs.)
   if (location.hash.startsWith('#key=')) {
-    localStorage.setItem('rundown-key', decodeURIComponent(location.hash.slice(5)));
+    const saved = localStorage.getItem('rundown-key'), key = decodeURIComponent(location.hash.slice(5));
+    if (!saved || saved === key || confirm('Replace the key saved in this browser with the one in this link?')) localStorage.setItem('rundown-key', key);
     history.replaceState(null, '', location.pathname + location.search);
   }
   $('apikey').value = localStorage.getItem('rundown-key') || '';

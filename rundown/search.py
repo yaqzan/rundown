@@ -53,7 +53,7 @@ def _refresh(root: Path, db: Path) -> None:
             vid, page = r["video_id"], pages.get(r["video_id"])
             words = root / r["transcript_file"] if r.get("transcript_file") else None
             title = f"{r.get('title') or ''} {r.get('channel') or ''}"
-            sig = f"{_time(page) if page else 0} {_time(words) if words else 0} {title}"
+            sig = f"v2 {_time(page) if page else 0} {_time(words) if words else 0} {title}"
             n, old = seen.pop(vid, (None, None))
             if old == sig:
                 continue
@@ -75,6 +75,8 @@ def _summary(p: Path | None) -> str:
         return ""
     text = p.read_text(encoding="utf-8", errors="replace")
     text = re.split(r"\n\W*RATINGS\b", text)[0]  # scores and flags, not words to find
+    # The parts to watch: a page may hide them, and why a clip is worth seeing is not what the video says.
+    text = re.sub(r"\n\*\*Worth watching yourself\*\*\n.*?(?=\n\*\*|\Z)", "\n", text, flags=re.S)
     text = re.sub(r"\*\*One more thing(?:: (.*?))?\*\*", r"\1", text)  # the page shows only its own headline
     return re.sub(r"\]\([^)\s]*\)|\[\d+:[\d:–-]+\]|[*#_`\[]", " ", text.split("\n", 1)[-1])
 

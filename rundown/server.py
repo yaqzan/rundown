@@ -46,6 +46,7 @@ import csv
 import hashlib
 import hmac
 import json
+import math
 import mimetypes
 import os
 import re
@@ -600,6 +601,11 @@ def _wl_fallback_watch_why(text: str) -> str | None:
     return sentence[:70] if sentence else None
 
 
+def _wl_number(x) -> float | None:
+    """A score as the page may use it. The model that wrote it had read a stranger's transcript: text is dropped."""
+    return x if type(x) in (int, float) and math.isfinite(x) else None  # json reads NaN, and a page can't
+
+
 def _wl_parse_gist_post(text: str) -> dict | None:
     """Extracts the trailing fenced ```json RATINGS block and shapes it into
     the client's "post" object. Returns None on ANY failure (missing fence,
@@ -626,9 +632,9 @@ def _wl_parse_gist_post(text: str) -> dict | None:
         if not isinstance(pu_raw, dict):
             pu_raw = {}
         predicted_user = {
-            "enjoyment": pu_raw.get("enjoyment"),
-            "interest": pu_raw.get("interest"),
-            "utility": pu_raw.get("utility"),
+            "enjoyment": _wl_number(pu_raw.get("enjoyment")),
+            "interest": _wl_number(pu_raw.get("interest")),
+            "utility": _wl_number(pu_raw.get("utility")),
         }
 
         purpose = raw.get("purpose")
@@ -657,13 +663,13 @@ def _wl_parse_gist_post(text: str) -> dict | None:
             "watch_why": watch_why,
             "watch_whole": raw.get("watch_whole") is True,
             "expect": expect,
-            "claude_interest": raw.get("claude_interest"),
-            "claude_score": raw.get("claude_score"),
+            "claude_interest": _wl_number(raw.get("claude_interest")),
+            "claude_score": _wl_number(raw.get("claude_score")),
             # How good it is for the reader, 0-100: what the grade is cut from, and the order inside one.
-            "score": raw.get("reader_score"),
+            "score": _wl_number(raw.get("reader_score")),
             "predicted_user": predicted_user,
             "purpose": purpose,
-            "confidence": raw.get("confidence"),
+            "confidence": _wl_number(raw.get("confidence")),
             "read_min": read_min,
             "long": bool(raw.get("long")),   # its only summary is the long one, in chapters
             # Optional (increment 22): overturn/worth-the-time reasoning for
