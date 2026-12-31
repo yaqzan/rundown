@@ -50,7 +50,6 @@ stage is resumable and rerunnable.
 | cleared.json | board | the owner's answer for a tag of old videos |
 | pages/<name>.json | topic_page | topic pages; `pages/reading/` keeps what each transcript gave |
 | ranks.json | board | your ranking of finished videos, one list per axis (below) |
-| anchors.md | analyze_ratings | user's own ratings as few-shot anchors for agents |
 
 Also in wl/: `manner.md` (how summaries should sound), `taste.md` (the rubric — grade=appeal, mode, datedness,
 visual-necessity, already-known discount, fickle-human rule),
@@ -64,7 +63,7 @@ visual-necessity, already-known discount, fickle-human rule),
 wlrun (sweep) → backfill_meta → infer_added → gen_worksheet →
 inherit_priors (free channel-prior fill) → meta_prep + Haiku agents →
 merge_meta → batch_prep/calib_prep + Sonnet agents (excerpt tiering) →
-gist_write --new (summaries; `/gist-run` skill) → pilot_select/analyze_ratings as needed.
+gist_write --new (summaries; `/gist-run` skill) → pilot_select as needed.
 
 ## Regrabbing the list
 
@@ -284,15 +283,15 @@ what is said: title and channel, the summary, "One more thing"; never the rating
 
 ## Calibration principles (do not regress)
 
-- PRE-gist grade = predicted APPEAL (user's own pre-ratings are the
-  reference, knowingly clickbait-gameable). Substance authority = POST-gist.
+- PRE-gist grade = predicted APPEAL (knowingly clickbait-gameable). Substance authority = POST-gist.
 - User's verdict/eval always wins display (a bare guess from before the gist steps
   aside for Claude's grade, board-ui.md "Row"); Claude's stays as its own track —
   never blend the two, the mapping between them IS the product.
 - **The July ratings are gone** (owner, 2026-12-23: "I have no idea where \"my\" ratings came from but lets clear that out"). They
   were quick guesses from titles, made in one sitting on 2026-07-27 to calibrate the first version: 231 grades, 111 read/watch picks and the
   scores of four videos never finished. Kept only in `wl/ratings-before-audit-20261223.json` and `wl/evals-before-july-cleared-20261223.json`.
-  Don't calibrate against them. `taste.md`, `channels.md` and `anchors.md` still carry corrections drawn from them.
+  Don't calibrate against them. What `taste.md` had drawn from those letters came out on 2026-12-31, and `anchors.md`, which was only them
+  (both as they were: `wl/backup-20261231-taste/`). `channels.md` rests on the owner's words and Liked list.
 - User evals are suggestions from a self-described fickle human: single
   outliers don't move the model, repeated signals do.
 - Everything on the list passed the user's interest bar once: grade asks
@@ -317,12 +316,3 @@ Arbiter's model (its `ranking-scoring-design.md`), on three axes of your finishe
   read ratings.json directly see only what was said by hand.
 - Not logged for "For you": a grade moves as other videos are ranked.
 - Tests: `tests/test_ranks.py`, `tests/test_recelo.py`.
-
-## Rec-curve plan (staged)
-
-Stage 0: unification re-pass over legacy gists (claude_score +
-predicted_user_score 0–100 for all, gist-only reads). Stage 1: zero-token
-script — calibrate predictions vs evals, percentile-normalize, quantile
-tiers → wl/rec.csv. Stage 2 optional: strict-rank tournament over the head.
-Stage 3: rerun stage 1 on schedule. The owner's own ranking (above)
-supersedes forced quantiles for what they finished.
