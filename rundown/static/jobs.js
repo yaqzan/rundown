@@ -2,7 +2,7 @@
 // A link shows here the moment it is pasted; the server is told and asked about it behind that.
 // Kept in this browser, so it survives a reload and moving between the two pages.
 window.Jobs = (() => {
-  const KEY = 'rundown-jobs', EVERY = 5000;
+  const KEY = 'rundown-jobs', EVERY = 5000, SLOW = 60000;
   const SAYS = { sending: 'Queued', fetching: 'Getting the transcript', writing: 'Writing the summary', done: 'Summary ready' };
   const sending = new Set(); // asked by this page, not answered yet
   let box, open, changed = () => {}, timer = null;
@@ -57,11 +57,13 @@ window.Jobs = (() => {
     return j;
   }
 
-  function news(j) { return { state: j.state, message: j.message, title: j.title, transcript: j.transcript }; }
+  // "waiting": it failed, and the server tries again by itself (rundown/saved.py).
+  function news(j) { return { state: j.again ? 'waiting' : j.state, message: j.message, title: j.title, transcript: j.transcript }; }
   function unfinished() { return load().filter(j => j.state !== 'done' && j.state !== 'failed' && !sending.has(j.id)); }
   function follow() {
     clearTimeout(timer);
-    timer = unfinished().length ? setTimeout(look, EVERY) : null;
+    const left = unfinished();
+    timer = left.length ? setTimeout(look, left.every(j => j.state === 'waiting') ? SLOW : EVERY) : null;
   }
   async function look() {
     const ids = unfinished().map(j => j.id);
@@ -108,7 +110,7 @@ window.Jobs = (() => {
       img.alt = '';
       const title = document.createElement('b'), says = document.createElement('span');
       title.textContent = job.title || 'youtu.be/' + job.id;
-      says.textContent = job.state === 'failed' ? 'No summary: ' + job.message : SAYS[job.state] || '';
+      says.textContent = job.state === 'failed' ? 'No summary: ' + job.message : job.state === 'waiting' ? job.message : SAYS[job.state] || '';
       text.append(title, says);
       row.append(img, text);
       const button = (label, act, name) => {
@@ -120,8 +122,8 @@ window.Jobs = (() => {
         row.append(b);
       };
       if (job.state === 'done') button('Read it', () => open(job.id));
-      if (job.state === 'failed') button('Try again', () => add(job.id, job.strategy));
-      if (job.state === 'done' || job.state === 'failed') button('×', () => drop(job.id), 'Take it off this list');
+      if (job.state === 'failed' || job.state === 'waiting') button('Try again', () => add(job.id, job.strategy));
+      if (job.state !== 'sending' && job.state !== 'fetching' && job.state !== 'writing') button('×', () => drop(job.id), 'Take it off this list');
       return row;
     }));
   }

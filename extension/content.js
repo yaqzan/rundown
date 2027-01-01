@@ -185,7 +185,6 @@
     .meters { display: flex; flex-wrap: wrap; gap: 16px; }
     .meters:empty { display: none; }
     .meter { flex: 1 1 90px; display: flex; flex-direction: column; gap: 7px; font-size: 15px; }
-    .meter b { font-weight: 700; }
     .segs { display: flex; gap: 3px; }
     .segs i { flex: 1; height: 6px; border-radius: 3px; background: var(--seg); }
     .segs i.f { background: var(--fill); }
@@ -597,7 +596,7 @@
   const isRead = v => !!v.post?.grade;
   const isOwnVerdict = v => !!v.rating && (v.stage === 'post' || AXES.some(([a]) => v.eval[a] != null));
   const agentGrade = v => v.post?.grade || v.grade || null;
-  const isRanked = v => v.overall != null;
+  const isRanked = v => !!v.place?.grade;
   // Whose grade it is: ringed is yours, plain is Claude's after reading.
   function gradeBox(v) {
     const g = (v.rating && (isOwnVerdict(v) || !isRead(v)) ? v.rating : null) || agentGrade(v);
@@ -695,13 +694,12 @@
 
   function meters(v) {
     return el('div', { className: 'meters' }, ...AXES.map(([field, word]) => {
-      const said = v.post?.predicted_user?.[field] ?? null, r = v.ranks?.[field];
-      const val = r ? Math.round(10 + (r.score - 800) / 10) / 10 : said; // its place, on the same 1 to 5
+      const val = v.post?.predicted_user?.[field] ?? null;
       if (val == null) return null;
       const segs = [1, 2, 3, 4, 5].map(n => el('i', { className: n <= val ? 'f' : n - 0.5 <= val ? 'h' : '' }));
-      const who = r ? 'you ranked it ' + r.pos + ' of ' + r.of + (said != null ? ', Claude guessed ' + said : '') : "Claude's guess for you";
+      const who = "Claude's guess for you";
       return el('div', { className: 'meter', title: word + ' ' + val + ' of 5, ' + who },
-        el('span', {}, ...(r ? [el('b', {}, word), ', yours'] : [word])),
+        el('span', {}, word),
         attr(el('div', { className: 'segs', role: 'img' }, ...segs), { 'aria-label': val + ' of 5, ' + who }));
     }));
   }
@@ -824,11 +822,11 @@
       finishing = false;
       paint();
     }
-    // Not ranked yet: the board's ranking screen. Ranked: its places; "Rank again" is on the video's page there.
+    // Not ranked yet: the board's ranking screen. Ranked: its place; "Rank again" is on the video's page there.
     function rankLine() {
       const to = hash => ({ href: v.board + '/wl#' + hash + v.id, target: '_blank', rel: 'noopener' });
       if (!isRanked(v)) return el('a', { className: 'big rank', ...to('rank=') }, 'Rank it');
-      return el('p', { className: 'rankline' }, ...AXES.map(([a, word]) => el('span', {}, el('strong', {}, word), ' ' + v.ranks[a].pos + ' of ' + v.ranks[a].of)),
+      return el('p', { className: 'rankline' }, el('span', {}, 'Ranked ', el('strong', {}, String(v.place.pos)), ' of ' + v.place.of),
         el('a', { className: 'linkbtn', ...to('v=') }, 'Rank again'));
     }
     function paint(marked) {

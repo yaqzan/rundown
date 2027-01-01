@@ -120,10 +120,7 @@
   .rth img, .rank img { filter: brightness(.88); } /* thumbnails glare on a dark page */
   .row.done .rth img { filter: brightness(.55); }
   .rowbody { grid-area: body; min-width: 0; }
-  .sheet { counter-reset: place; }
-  .row { counter-increment: place; }
-  .row .no::before { content: counter(place); }
-  .no { display: none; grid-area: no; align-self: center; text-align: center; font-size: 15px; color: var(--grey); font-variant-numeric: tabular-nums; }
+  .no { text-align: center; font-size: 15px; color: var(--grey); font-variant-numeric: tabular-nums; }
   .rowtitle { width: 100%; padding: 0; border: 0; background: none; text-align: left; font-size: 16px; line-height: 1.32; font-weight: 600; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .rowmeta { display: block; margin-top: 3px; font-size: 14px; color: var(--grey); }
   .found { margin-top: 5px; font-size: 14px; line-height: 1.4; color: var(--grey); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -134,14 +131,9 @@
   .flag { color: var(--red-text); font-weight: 600; }
   .wild { color: var(--ink); font-weight: 600; }
 
-  /* One column wherever the order is something you follow: Done's Enjoy, Learn and Use
-     rankings, and Up next on the watch page. */
-  .sheet.ranked { display: block; max-width: 960px; margin-inline: auto; }
-  body:not(.reading) .main:has(> .ranked) > :is(.tools, .strip, .empty) { max-width: 960px; margin-inline: auto; } /* count and buttons sit over their list; 960 keeps them on one line */
-  .sheet.ranked .row { grid-template: "no th body g" auto / 26px 168px minmax(0, 1fr) 40px; gap: 0 14px; padding: 8px 12px 8px 6px; }
-  .sheet.ranked .no { display: block; }
-  .sheet.ranked .rth, body.reading .rth { margin: 0; border-radius: 10px; }
-  .sheet.ranked .gbox, body.reading .row .gbox { align-self: center; margin: 0; }
+  /* One column where the order is something you follow: Up next on the watch page. */
+  body.reading .rth { margin: 0; border-radius: 10px; }
+  body.reading .row .gbox { align-self: center; margin: 0; }
 
   /* -- on the picture: minutes to read the gist, length of the video. Lit = do this one -- */
   .tags { position: absolute; right: 5px; bottom: 5px; display: flex; gap: 4px; }
@@ -158,14 +150,14 @@
     .row:hover .seen, .seen:focus-visible, .seen[aria-pressed=true] { opacity: 1; }
     .seen:hover { background: var(--fill); color: var(--onfill); }
   }
-  body.reading .seen, .sheet.ranked .seen { display: none; }
+  body.reading .seen { display: none; }
   /* The card's menu, beside the tick: with a mouse only */
   .more { display: none; }
   @media (hover: hover) and (min-width: 620px) {
     .more { grid-area: th; justify-self: end; position: relative; margin: 6px 52px 6px 6px; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,.62); color: #F1ECE5; opacity: 0; }
     .row:hover .more, .more:focus-visible, .more[aria-expanded=true] { opacity: 1; }
     .more:hover { background: var(--fill); color: var(--onfill); }
-    body.reading .more, .sheet.ranked .more { display: none; }
+    body.reading .more { display: none; }
   }
   .more svg { width: 22px; height: 22px; fill: currentColor; }
   .rowmenu { position: fixed; z-index: 65; min-width: 210px; display: flex; flex-direction: column; padding: 6px 0; background: var(--raised); border: 1px solid var(--edge); border-radius: 12px; box-shadow: 0 16px 48px rgba(0,0,0,.45); font-size: 15px; }
@@ -178,8 +170,6 @@
   .sec p { margin: 0; color: var(--grey); font-size: 14px; }
   .sec ~ .sec { margin-top: 12px; padding-top: 24px; border-top: 1px solid var(--line); }
   .sec .strip { flex-basis: 100%; margin: 0 -6px; padding: 8px 10px 0; }
-  .unreviewed { color: var(--ink); font-weight: 600; }
-  .unreviewed::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--fill); }
   .out { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 7px; color: var(--grey); font-size: 14px; }
   body.reading .out, body.reading #outNote, body.reading .sec :is(p, .strip) { display: none; }
   body.reading .sec { margin: 0; padding: 10px 8px 4px; } /* Up next is not a grid: nothing to pull back */
@@ -401,7 +391,6 @@
   .prose { font-size: 16px; line-height: 1.6; overflow-wrap: break-word; }
   .meters { display: flex; flex-wrap: wrap; gap: 16px; }
   .meter { flex: 1 1 90px; display: flex; flex-direction: column; gap: 7px; font-size: 15px; }
-  .meter b { font-weight: 700; }
   .segs { display: flex; gap: 3px; }
   .segs i { flex: 1; height: 6px; border-radius: 3px; background: var(--seg); }
   .segs i.f { background: var(--fill); }
@@ -481,7 +470,7 @@
   .rankcard:hover { border-color: var(--edge); }
   .rankcard.dragging { z-index: 5; cursor: grabbing; border-color: var(--ink); box-shadow: 0 10px 28px rgba(0,0,0,.6); }
   .rankcard img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 11px 11px 0 0; pointer-events: none; }
-  .rankcard .no { position: absolute; top: 6px; left: 6px; display: grid; grid-area: auto; place-items: center; min-width: 28px; height: 28px; border-radius: 8px; background: rgba(0,0,0,.8); color: #F1ECE5; font-size: 15px; font-weight: 700; }
+  .rankcard .no { position: absolute; top: 6px; left: 6px; display: grid; place-items: center; min-width: 28px; height: 28px; border-radius: 8px; background: rgba(0,0,0,.8); color: #F1ECE5; font-size: 15px; font-weight: 700; }
   .rankcard .name { padding: 0 10px; font-size: 15px; line-height: 1.3; font-weight: 600; overflow-wrap: anywhere; }
   .rankcard small { padding: 0 10px; color: var(--grey); font-size: 14px; }
   /* "=": these two are a tie. It sits on the seam between a card and the one before it. */
@@ -496,13 +485,9 @@
   .ranksubject { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 10px; }
   .ranksubject img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 12px; }
   .ranksubject strong { display: block; font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; }
-  .ranksteps { display: flex; gap: 18px; margin-bottom: 14px; color: var(--grey); font-size: 15px; }
-  .ranksteps span { padding-bottom: 4px; border-bottom: 2px solid transparent; }
-  .ranksteps .on { color: var(--ink); font-weight: 700; border-color: var(--ink); }
   .rankladder { display: flex; flex-direction: column; margin-top: 14px; }
   .rankrung { display: grid; grid-template-columns: 30px 112px minmax(0, 1fr); align-items: center; gap: 12px; padding: 6px; border: 1px solid transparent; border-radius: 10px; background: var(--paper); text-align: left; font-size: 15px; line-height: 1.3; font-weight: 600; overflow-wrap: anywhere; }
   .rankrung img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 6px; }
-  .rankrung .no { display: block; grid-area: auto; }
   .rankrung small { display: block; color: var(--grey); font-size: 14px; font-weight: 400; }
   .rankgap { min-height: 44px; margin: 4px 0; border: 1px dashed var(--edge); border-radius: 10px; background: none; color: var(--grey); font-size: 15px; }
   .rankrung:hover, .rankgap:hover { border-color: var(--ink); color: var(--ink); }
@@ -524,7 +509,6 @@
     body.reading .sheet { display: block; max-width: none; padding: 0; }
     body.reading .sheet .row { grid-template: "th body g" auto / max(150px, 42%) minmax(0, 1fr) 38px; gap: 0 12px; padding: 6px 8px; }
     body.reading .sheet .row.sel { --under: var(--raised); }
-    body.reading .sheet .no { display: none; }
     body.reading .rowtitle { font-size: 15px; -webkit-line-clamp: 3; }
     body.reading .rowmeta { font-size: 13.5px; }
   }
@@ -630,10 +614,9 @@
     #matchCount:empty { display: none; }
 
     .sheet { gap: 0; }
-    :is(.sheet, .sheet.ranked) .row { grid-template: "th body g" auto "th body seen" 1fr / 144px minmax(0, 1fr) 36px; gap: 0 10px; padding: 8px 16px; border-radius: 0; }
-    :is(.sheet, .sheet.ranked) .rth { margin: 0; border-radius: 8px; }
-    :is(.sheet, .sheet.ranked) .gbox { align-self: start; margin: 0; }
-    .sheet.ranked .no { display: none; }
+    .sheet .row { grid-template: "th body g" auto "th body seen" 1fr / 144px minmax(0, 1fr) 36px; gap: 0 10px; padding: 8px 16px; border-radius: 0; }
+    .sheet .rth, body.reading .rth { margin: 0; border-radius: 8px; }
+    .sheet .gbox { align-self: start; margin: 0; }
     .sheet .rowtitle { font-size: 15px; line-height: 1.3; -webkit-line-clamp: 3; }
     .sheet .rowmeta { margin-top: 2px; font-size: 13px; line-height: 1.35; }
     .sheet .found { font-size: 13px; }
@@ -726,7 +709,7 @@
     <span class="gbox guess g-A">A</span><span>A guess from the title. Tap it to change it.</span>
     <span class="gbox guess mine g-A">A</span><span>Your own guess, before reading.</span>
     <span class="gbox g-A">A</span><span>Claude's grade after reading the transcript.</span>
-    <span class="gbox g-A own">A</span><span>Your grade, from where you ranked it on Enjoy, Learn and Use. It always wins.</span>
+    <span class="gbox g-A own">A</span><span>Your grade, from where you ranked it. It always wins.</span>
     <span class="tag lit">3 min</span><span>On the picture: minutes to read the gist, then the video's length. The lit one is the one to do. Both lit: read it, and it's worth watching too.</span>
     <span class="wild">wildcard</span><span>Picked at random, whatever its grade. One in twelve.</span>
     <span class="gbox g-S">S</span><span>S is must-see, A strong, B solid, C skippable, D pass.</span>
@@ -1018,7 +1001,7 @@
     if (rankIt) openRank(rankIt[1]);
     else if (linked && byId(linked[1])) selectVideo(linked[1], true);
     else if (reading()) { // its summary has come, or it was finished on another device; what is being filled in stays
-      const held = drafts.has(selectedId), says = v => JSON.stringify(held ? v.post : [v.post, v.has_gist, v.eval, v.watched, v.dropped, v.ranks]);
+      const held = drafts.has(selectedId), says = v => JSON.stringify(held ? v.post : [v.post, v.has_gist, v.eval, v.watched, v.dropped, v.place]);
       if (was && now && says(was) !== says(now)) {
         if (!held && !viaPicked.has(selectedId)) via = defaultVia(now);
         renderReader(now);
@@ -1106,7 +1089,7 @@
     gone: v => isGone(v),
     dropped: v => v.dropped === true,
     gists: v => v.has_gist === true,
-    evaluated: v => v.overall != null,
+    evaluated: v => isRanked(v),
     unevaled: v => toRank(v),
     queued: v => v.queued === true,
     S: v => effectiveGrade(v) === 'S',
@@ -1330,7 +1313,7 @@
     longest: (a, b) => cmpMissingLast(a.duration_s, b.duration_s, (x, y) => y - x),
     shortest: (a, b) => cmpMissingLast(a.duration_s, b.duration_s, (x, y) => x - y),
     claude: (a, b) => cmpMissingLast(a.post && a.post.claude_interest, b.post && b.post.claude_interest, (x, y) => y - x),
-    mine: (a, b) => cmpMissingLast(a.overall, b.overall, (x, y) => y - x),
+    mine: (a, b) => cmpMissingLast(myScore(a), myScore(b), (x, y) => y - x),
     wpm: (a, b) => cmpMissingLast(a.wpm, b.wpm, (x, y) => y - x),
   };
   function cmpGradeThenScore(a, b) {
@@ -1495,7 +1478,7 @@
   });
 
   // -- score-sort pills: multi-select, SUM of normalized dims drives order -----
-  // Overrides the sort dropdown. Not shown in Done, which sorts by one axis.
+  // Overrides the sort dropdown. Not shown in Done. Enjoy, Learn and Use are Claude's guesses for you.
   const SORT_PILL_DIMS = [
     ['claude', "Claude's score"],
     ['enjoyment', 'Enjoy'],
@@ -1517,7 +1500,6 @@
   // of them they're missing, rather than the whole score collapsing to one
   // flat sentinel regardless of how much real data is actually present.
   function normalizedDimValue(v, dim) {
-    if (dim !== 'claude' && spotsOf(v)[dim]) return (spotsOf(v)[dim].score - 800) / 400; // where you ranked it
     if (!v.has_gist || !v.post) return -1;
     if (dim === 'claude') {
       if (v.post.claude_score != null) return v.post.claude_score / 100;
@@ -1535,20 +1517,15 @@
     return sum;
   }
 
-  // -- Done: sort by ONE axis --------------------------------------------------
-  // Overall is the mean of your three rankings; Claude's is its own score.
+  // -- Done: your ranking, or Claude's own score ---------------------------------
   const CONSUMED_SORT_DIMS = [
     ['overall', 'Overall'],
-    ['enjoyment', 'Enjoy'],
-    ['interest', 'Learn'],
-    ['utility', 'Use'],
     ['claude', 'Claude'],
   ];
   let consumedSortDim = localStorage.getItem('rundown-wl-consumedsort') || 'claude';
   if (!CONSUMED_SORT_DIMS.some(([k]) => k === consumedSortDim)) consumedSortDim = 'claude';
-  function rankedList() { return selectedPreset === 'consumed' && consumedSortDim !== 'claude' && consumedSortDim !== 'overall'; }
 
-  // Done gets the axis picker in place of the sort dropdown (which it ignores).
+  // Done gets these two in place of the sort dropdown (which it ignores).
   function renderAxisRow() {
     const done = selectedPreset === 'consumed';
     $('wayRow').hidden = !waysShown();
@@ -1604,18 +1581,16 @@
   // one at a time was "a really slow sorting method"): a row of six, dragged into order, then Submit (owner, same day,
   // in place of clicking each). A video finished later is placed among the ranked ones. The server picks what to ask
   // and works out every score.
-  const AXES = [['enjoyment', 'Which did you enjoy most?', 'How much did you enjoy it?'], ['interest', 'Which taught you most?', 'How much did you learn?'],
-    ['utility', 'Which is most useful to you?', 'How useful is it to you?']];
   const RUNGS = 5;          // ranked videos shown at once while placing one
   let rankMode = false;
-  let rankAsk = null;       // the question on screen: { axis, ids: [six] } or { axis, place: id }
+  let rankAsk = null;       // the question on screen: { ids: [six] } or { place: id }
   let rankLeft = 0;         // rounds still to do, about
   let rankOrder = [];       // the round as it stands on screen, best first
   const rankTied = new Set(); // neighbours marked "=", as "id id"
   let rankDrag = null;      // the card in hand
   let rankShownAt = 0;      // when what is on screen changed: a second tap that was meant for what was there before is ignored
   let rankSpan = null;      // placing: { lo, hi, back }, the stretch of the list it is known to belong in
-  let rankRedo = null;      // { id, axes }: "Rank again", the axes still to be asked; old places stand meanwhile
+  let rankRedo = null;      // the video "Rank again" was pressed for; its old place stands meanwhile
   let rankWant = null;      // the video "Rank it" was pressed for
   let rankSaved = [];       // answers saved this visit, newest last: what Undo takes back
   let rankBusy = false;     // one save at a time, and no taps until the next question is here
@@ -1624,18 +1599,18 @@
   let rankAsked = 0;        // only the newest question may land
   const rankSkip = new Set(); // put off until the next visit
 
-  const spotsOf = v => v.ranks || {};
-  const isRanked = v => v.overall != null; // it has had its rounds on all three
+  const isRanked = v => !!(v.place && v.place.grade); // it has had its rounds
+  const myScore = v => isRanked(v) ? v.place.score : null;
   const toRank = v => !!v.watched && !v.dropped && !isRanked(v);
 
-  // One axis as a list, best first, ties side by side.
-  function rankTiers(axis, but) {
+  // Everything compared so far, best first, ties side by side.
+  function rankTiers(but) {
     const at = new Map();
-    allVideos.forEach(v => { const r = spotsOf(v)[axis]; if (r && v.id !== but) at.set(r.pos, (at.get(r.pos) || []).concat(v)); });
+    allVideos.forEach(v => { if (v.place && v.id !== but) at.set(v.place.pos, (at.get(v.place.pos) || []).concat(v)); });
     return [...at.keys()].sort((a, b) => a - b).map(k => at.get(k));
   }
   function applyStandings(found) {
-    allVideos.forEach(v => { const s = found[v.id]; v.ranks = s ? s.axes : {}; v.overall = s ? s.overall : null; });
+    allVideos.forEach(v => { v.place = found[v.id] || null; });
   }
 
   async function askRank() {
@@ -1644,7 +1619,7 @@
     rankAsk = rankSpan = rankDrag = null;
     rankOrder = [];
     rankTied.clear();
-    if (rankRedo) rankAsk = { axis: rankRedo.axes[0], place: rankRedo.id };
+    if (rankRedo) rankAsk = { place: rankRedo };
     else {
       renderRank();
       try {
@@ -1680,13 +1655,12 @@
         (rankBusy ? '' : undo) + '</div>';
       return;
     }
-    const [, which, much] = AXES.find(([a]) => a === ask.axis);
-    if (ask.ids) renderRound(box, ask, which, failed, undo);
-    else renderPlace(box, byId(ask.place), ask.axis, much, failed, undo);
+    if (ask.ids) renderRound(box, failed, undo);
+    else renderPlace(box, byId(ask.place), failed, undo);
   }
 
   const rankPair = (a, b) => [a, b].sort().join(' ');
-  function renderRound(box, ask, question, failed, undo) {
+  function renderRound(box, failed, undo) {
     let place = 1;
     const cards = rankOrder.map((id, i) => {
       const v = byId(id), tied = i > 0 && rankTied.has(rankPair(rankOrder[i - 1], id));
@@ -1695,15 +1669,15 @@
         '<span class="name">' + esc(v.title || id) + '</span><small>' + esc([v.channel, minutes(v) && minutes(v) + ' min'].filter(Boolean).join(' · ')) + '</small>' +
         '<button type="button" class="ranktie" data-rank="tie" aria-pressed="' + tied + '" aria-label="Tie with the one before" title="Tie with the one before">=</button></div>';
     }).join('');
-    box.innerHTML = '<div class="rankhead"><div><h2>' + question + '</h2><p>Drag them into order, best first. = makes a tie. ' + (rankLeft > 1 ? 'About ' + rankLeft + ' rounds left.' : 'Last round or so.') + '</p>' + failed + '</div>' +
+    box.innerHTML = '<div class="rankhead"><div><h2>Which was most worth your time?</h2><p>Drag them into order, best first. = makes a tie. ' + (rankLeft > 1 ? 'About ' + rankLeft + ' rounds left.' : 'Last round or so.') + '</p>' + failed + '</div>' +
       // six or fewer finished: there are no others to give instead
       '<div class="rankfoot">' + (allVideos.filter(v => v.watched && !v.dropped).length > 6 ? '<button type="button" class="linkbtn" data-rank="skip">Skip these</button>' : '') + undo + '</div></div>' +
       '<div class="rankrow" style="--n:' + rankOrder.length + '">' + cards + '</div>' +
       '<div class="ranksubmit"><button type="button" class="big primary" data-rank="submit"' + (rankBusy ? ' disabled>Saving…' : '>Submit') + '</button></div>';
   }
 
-  function renderPlace(box, v, axis, question, failed, undo) {
-    const tiers = rankTiers(axis, v.id), n = tiers.length;
+  function renderPlace(box, v, failed, undo) {
+    const tiers = rankTiers(v.id), n = tiers.length;
     if (!rankSpan || rankSpan.hi > n) rankSpan = { lo: 0, hi: n };
     const { lo, hi } = rankSpan, shown = Math.min(RUNGS, hi - lo);
     // The videos on screen, by place in the list: an even spread of the stretch, between the two that bound it.
@@ -1721,13 +1695,12 @@
       }
       if (i < points.length - 1) ladder += '<button type="button" class="rankgap" data-lo="' + (p + 1) + '" data-hi="' + points[i + 1] + '">Here</button>';
     });
-    const steps = AXES.map(([a]) => '<span' + (a === axis ? ' class="on" aria-current="step"' : '') + '>' + EIU_WORD[a] + '</span>').join('');
     // Narrowed, the way back is a step out: "Undo" there would take back the answer before.
     const back = rankSpan.back ? '<button type="button" class="linkbtn" data-rank="back">Back a step</button>' : undo;
     box.innerHTML = '<div class="rankplace"><div class="ranksubject"><img alt="" src="' + thumbUrl(v.id) + '"><div><strong>' + esc(v.title || v.id) + '</strong>' +
       '<p>' + esc([v.channel, minutes(v) && minutes(v) + ' min'].filter(Boolean).join(' · ')) + '</p>' +
       (v.post && v.post.expect ? '<p>' + esc(v.post.expect) + '</p>' : '') + '</div></div>' +
-      '<div><div class="ranksteps">' + steps + '</div><h2>' + question + '</h2>' +
+      '<div><h2>How worth your time was it?</h2>' +
       '<p>' + (lo || hi < n ? 'Closer. Where among these?' : 'Best is at the top. Tap where it goes, or a video it ties with.') + '</p>' + failed +
       '<div class="rankladder">' + ladder + '</div>' +
       '<div class="rankfoot"><button type="button" class="linkbtn" data-rank="skip">' + (rankRedo ? 'Leave it as it was' : 'Skip for now') + '</button>' + back + '</div></div></div>';
@@ -1748,17 +1721,17 @@
     if (rankBusy) return;
     rankBusy = true;
     rankError = '';
-    const ask = rankAsk, axis = ask.axis;
+    const ask = rankAsk;
     // a retry sends the same name, so a save that did land isn't counted twice
     const key = ask.key || (ask.key = Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
     renderRank();
     const done = () => {
       rankDirty = true;
-      rankSaved.push({ axis, key, id: body.video_id, again: body.again });
-      if (body.again && rankRedo) { rankRedo.axes.shift(); if (!rankRedo.axes.length) rankRedo = null; }
+      rankSaved.push({ key, id: body.video_id, again: body.again });
+      rankRedo = null;
     };
     try {
-      applyStandings((await post('/api/wl/rank', Object.assign({ axis, key }, body))).standings);
+      applyStandings((await post('/api/wl/rank', Object.assign({ key }, body))).standings);
       done();
     } catch (e) {
       if (/already saved/.test(e.message)) done(); // the first send got there after all
@@ -1780,13 +1753,10 @@
     rankBusy = true;
     rankError = '';
     try {
-      applyStandings((await post('/api/wl/unrank', { axis: last.axis, key: last.key })).standings);
+      applyStandings((await post('/api/wl/unrank', { key: last.key })).standings);
       rankSaved.pop();
       rankDirty = true;
-      if (last.again) {
-        if (!rankRedo || rankRedo.id !== last.id) rankRedo = { id: last.id, axes: [] };
-        rankRedo.axes.unshift(last.axis);
-      }
+      if (last.again) rankRedo = last.id;
     } catch (e) { rankError = "Couldn't undo it: " + e.message + '.'; }
     if (rankMode) askRank();
   }
@@ -1815,7 +1785,7 @@
     }
     else if (what === 'back') { rankSpan = rankSpan.back; renderRank(); }
     else if (rankAsk && rankAsk.place) {
-      const tiers = rankTiers(rankAsk.axis, rankAsk.place), video_id = rankAsk.place, again = !!rankRedo;
+      const tiers = rankTiers(rankAsk.place), video_id = rankAsk.place, again = !!rankRedo;
       if (b.dataset.tie != null) { saveRank({ video_id, level: tiers[+b.dataset.tie][0].id, again }); return; }
       const lo = +b.dataset.lo, hi = +b.dataset.hi;
       if (lo < hi) { rankSpan = { lo, hi, back: rankSpan }; rankShownAt = Date.now(); renderRank(); return; } // videos in between: ask again, closer
@@ -1879,7 +1849,7 @@
     if (on) {
       closeReader();
       rankWant = id || null;
-      rankRedo = again ? { id, axes: AXES.map(([a]) => a) } : null;
+      rankRedo = again ? id : null;
       rankAsk = null;
       rankSaved = [];
       rankError = '';
@@ -1938,8 +1908,7 @@
     if (selectedPreset === 'consumed' && consumedSortDim === 'claude') {
       list.sort((a, b) => normalizedDimValue(b, 'claude') - normalizedDimValue(a, 'claude'));
     } else if (selectedPreset === 'consumed') {
-      const mine = v => consumedSortDim === 'overall' ? v.overall : spotsOf(v)[consumedSortDim] && spotsOf(v)[consumedSortDim].score;
-      list.sort((a, b) => cmpMissingLast(mine(a), mine(b), (x, y) => y - x));
+      list.sort(SORTERS.mine);
     } else if (selectedSortDims.size > 0) {
       list.sort((a, b) => sortPillsScore(b) - sortPillsScore(a));
     } else if (term && !linkId && (sortNow() === 'best' || sortNow() === 'foryou')) {
@@ -1947,9 +1916,9 @@
     } else {
       list.sort(SORTERS[sortNow()] || SORTERS.best);
     }
-    // Done is two stretches: what still needs ranking, then the rest. Not on Enjoy, Learn or Use: that is one ranking.
+    // Done is two stretches: what still needs ranking, then the rest.
     sections = [];
-    if (selectedPreset === 'consumed' && !linkId && !rankedList() && !letGoOpen()) {
+    if (selectedPreset === 'consumed' && !linkId && !letGoOpen()) {
       const todo = list.filter(toRank), rest = list.filter(v => !toRank(v));
       list = todo.concat(rest);
       if (todo.length) sections.push({ at: 0, name: 'To rank', n: todo.length, say: todo.some(v => v.on_list && !reviewed(v)) ? 'Stays on Watch Later until you rank it.' : '' });
@@ -1959,7 +1928,7 @@
     renderIndex = 0;
     const board = $('board');
     const old = new Map(Array.from(board.children, el => [el.was, el]));
-    board.className = 'sheet' + (rankedList() ? ' ranked' : '');
+    board.className = 'sheet';
     board.replaceChildren();
     sightings.disconnect();
     inSight.forEach(clearTimeout);
@@ -2009,7 +1978,6 @@
 
   function rowMetaHTML(v) {
     const parts = [];
-    if (rankedList() && toRank(v)) parts.push('<span class="unreviewed" title="Finished, not ranked yet">Not ranked</span>');
     if (v.channel) parts.push(esc(v.channel));
     const age = fmtAge(v.upload_date);
     if (age) parts.push(age);
@@ -2020,11 +1988,9 @@
     else if (v.left === 'removed' && v.watched) parts.push('<span title="You took it off Watch Later">likely watched</span>');
     if (isLowWpm(v)) parts.push('<span title="' + Math.round(v.wpm) + ' words a minute, the bottom 15% of your list">visual-heavy</span>');
     if (selectedPreset === 'consumed') {
-      const dim = consumedSortDim, r = spotsOf(v)[dim];
-      if (dim === 'claude') { if (v.post && v.post.claude_score != null) parts.push('Claude ' + esc(v.post.claude_score));
+      if (consumedSortDim === 'claude') { if (v.post && v.post.claude_score != null) parts.push('Claude ' + esc(v.post.claude_score));
         else if (v.post && v.post.claude_interest != null) parts.push('Claude ' + esc(v.post.claude_interest) + ' of 5'); }
-      else if (dim === 'overall') { if (v.overall != null) parts.push('Overall ' + v.overall); }
-      else if (r) parts.push(EIU_WORD[dim] + ' ' + r.pos + ' of ' + r.of);
+      else if (isRanked(v)) parts.push('Ranked ' + v.place.pos + ' of ' + v.place.of);
     }
     return parts.join(' &middot; ');
   }
@@ -2049,8 +2015,7 @@
   }
   // The bulk button takes only what has been drawn: the list draws itself a batch at a time as it is scrolled.
   function drawnStaged() { return filtered.slice(0, renderIndex).filter(v => v.leaving === 'staged'); }
-  // Never on Enjoy, Learn or Use: a video never watched has no place there.
-  function letGoOpen() { return !!letGo.length && !rankedList() && (showLetGo || selectedFilters.has('dropped')); }
+  function letGoOpen() { return !!letGo.length && (showLetGo || selectedFilters.has('dropped')); }
   function renderOutNote() {
     const done = selectedPreset === 'consumed';
     const finished = done ? filtered.filter(v => !v.dropped) : [], gone = done ? letGo : [];
@@ -2059,7 +2024,7 @@
     const going = finished.concat(gone).filter(v => v.leaving === 'confirmed').length;
     const lines = [];
     if (staged) lines.push('<span>' + count(staged, 'video') + ' still on YouTube\'s Watch Later.</span>' + (listed ? '<button type="button" data-leave="confirmed">Remove ' + (staged === 1 ? 'it' : (listed < staged ? 'these ' : 'all ') + listed.toLocaleString()) + '</button>' : ''));
-    const show = rankedList() || selectedFilters.has('dropped') || !gone.length ? ''
+    const show = selectedFilters.has('dropped') || !gone.length ? ''
       : '<button type="button" data-show>' + (showLetGo ? 'Back to finished' : asks ? 'Show them' : 'Show the ones you let go') + '</button>';
     const ask = !asks ? '' : '<span>' + count(asks, 'video') + ' you let go ' + (asks === 1 ? 'is' : 'are') + ' still on ' + (staged ? 'it too' : 'YouTube\'s Watch Later') + '.</span>' +
       '<button type="button" data-leave="confirmed" data-letgo>Remove ' + (asks === 1 ? 'it' : 'all ' + asks.toLocaleString()) + '</button>';
@@ -2081,7 +2046,6 @@
   function rowHTML(v) {
     const cls = (v.watched ? ' done' : '') + (isGone(v) ? ' gone' : '') + (v.id === selectedId ? ' sel' : '');
     return '<li class="row' + cls + '" data-id="' + esc(v.id) + '">' +
-      '<span class="no" aria-hidden="true"></span>' + // a CSS counter, so a card says the same wherever it stands
       '<span class="rth">' + (isGone(v) ? 'gone' : '<img loading="lazy" decoding="async" alt="" src="' + thumbUrl(v.id) + '">') +
       tagsHTML(v) + '</span>' + seenHTML(v) + moreHTML(v) + gradeBoxHTML(v, true) +
       '<div class="rowbody"><button type="button" class="rowtitle">' + esc(v.title || v.id) + '</button><span class="rowmeta">' + rowMetaHTML(v) + '</span>' + foundHTML(v) + outHTML(v) + '</div>' + '</li>';
@@ -2538,7 +2502,7 @@
     renderTabs();
     renderBoard({ keep: true });
     if (selectedId === v.id) renderReview(v);
-    if (Object.keys(spotsOf(v)).length) loadData(); // out of the rankings: its old grade is back
+    if (v.place) loadData(); // out of the rankings: its old grade is back
   }
 
   // "Not for me": out of every list, without counting as watched or as a grade.
@@ -3140,14 +3104,12 @@
   }
 
   function meterHTML(v, field) {
-    const said = v.post && v.post.predicted_user ? v.post.predicted_user[field] : null;
-    const r = spotsOf(v)[field];
-    const val = r ? Math.round(10 + (r.score - 800) / 10) / 10 : said; // its place, on the same 1 to 5
+    const val = v.post && v.post.predicted_user ? v.post.predicted_user[field] : null;
     if (val == null) return '';
     const segs = [1, 2, 3, 4, 5].map(n => '<i' + (n <= val ? ' class="f"' : n - 0.5 <= val ? ' class="h"' : '') + '></i>').join('');
     const word = EIU_WORD[field];
-    const who = r ? 'you ranked it ' + r.pos + ' of ' + r.of + (said != null ? ', Claude guessed ' + esc(said) : '') : "Claude's guess for you";
-    return '<div class="meter" title="' + word + ' ' + esc(val) + ' of 5, ' + who + '"><span>' + (r ? '<b>' + word + '</b>, yours' : word) + '</span>' +
+    const who = "Claude's guess for you";
+    return '<div class="meter" title="' + word + ' ' + esc(val) + ' of 5, ' + who + '"><span>' + word + '</span>' +
       '<div class="segs" role="img" aria-label="' + esc(val) + ' of 5, ' + who + '">' + segs + '</div></div>';
   }
 
@@ -3269,7 +3231,7 @@
   function rankLineHTML(v) {
     if (v.dropped || !v.watched) return '';
     if (!isRanked(v)) return '<button type="button" class="big" data-action="rank">Rank it</button>';
-    return '<p class="rankline">' + AXES.map(([a]) => '<span><strong>' + EIU_WORD[a] + '</strong> ' + spotsOf(v)[a].pos + ' of ' + spotsOf(v)[a].of + '</span>').join('') +
+    return '<p class="rankline"><span>Ranked <strong>' + v.place.pos + '</strong> of ' + v.place.of + '</span>' +
       '<button type="button" class="linkbtn" data-action="rerank">Rank again</button></p>';
   }
   function renderReview(v) {

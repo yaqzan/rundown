@@ -70,6 +70,7 @@ from .models import Segment, TranscriptResult
 from .gistparts import clean_parts
 from .prompt import build_header, build_output, build_prompt
 from .videoid import parse_video_id
+from .wlrun import _classify
 
 app = FastAPI(title="Rundown", docs_url=None, redoc_url=None)
 
@@ -952,9 +953,9 @@ def _wl_build_payload() -> dict:
             # true only while a PENDING entry for this id exists in
             # wl/gist-queue.json (done/skipped entries don't count).
             "queued": is_queued,
-            # its place on each axis of your ranking, {} until it has one; overall needs all three
-            "ranks": found.get(vid, {}).get("axes", {}),
-            "overall": found.get(vid, {}).get("overall"),
+            # its place in your ranking ({score, pos, of, grade}), None until it has been compared; the grade is
+            # None until it has had its rounds (ranks.py). An extension older than 1.6 looks for "overall".
+            "place": found.get(vid),
         })
 
     videos.sort(key=lambda v: v["rank"])
@@ -1039,8 +1040,7 @@ class _WlClearBody(BaseModel):
     ids: list[str] = []  # the videos it hides, or brings back
 
 
-class _WlRankBody(BaseModel):
-    axis: str
+class _WlRankBody(BaseModel, extra="forbid"):   # a page from before the one question names an axis: not an answer to this one
     key: str                                # the page's own name for this answer: a second send is refused
     tiers: list[list[str]] | None = None
     video_id: str | None = None
@@ -1050,8 +1050,7 @@ class _WlRankBody(BaseModel):
     again: bool = False
 
 
-class _WlUnrankBody(BaseModel):
-    axis: str
+class _WlUnrankBody(BaseModel, extra="forbid"):
     key: str
 
 
@@ -1100,7 +1099,7 @@ def _finish_saves():
 
 def _summarize_saved(root: Path, vid: str) -> None:
     entry = _wl_load_ratings().get(vid) or {}
-    if not (entry.get("dropped") or entry.get("watched")):
+    if saved.load(root)["videos"].get(vid, {}).get("pasted") or not (entry.get("dropped") or entry.get("watched")):
         summarize.queue(root, vid)
 
 
@@ -1292,8 +1291,12 @@ class _WlRunBody(BaseModel):
 
 
 def _run_says(vid: str, state: str, message: str = "", index: dict | None = None) -> dict:
+    """`again`: it didn't work, and saved.py tries again by itself."""
     row = (index or _wl_index()).get(vid) or {}
-    return {"ok": True, "id": vid, "state": state, "message": message, "title": row.get("title") or "",
+    again = state in ("failed", "none") and saved.owed(_WL_ROOT, vid)
+    if again:
+        state, message = "failed", "No transcript yet. Rundown tries again by itself over the next day."
+    return {"ok": True, "id": vid, "state": state, "message": message, "again": again, "title": row.get("title") or "",
             "transcript": row.get("status") == "ok" and bool(row.get("transcript_file"))}
 
 
@@ -1302,6 +1305,10 @@ def _fetch_for_summary(vid: str, strategy: str) -> str:
     fetched = _do_extract(vid, strategy, "en")
     if isinstance(fetched, JSONResponse):
         said = json.loads(fetched.body)
+        if _classify(said.get("notes") or []) == "no_captions":
+            saved.later(_WL_ROOT, vid)
+            row = _wl_index().get(vid) or {}   # ok: one of the later tries got it meanwhile
+            return summarize.why_not(_WL_ROOT, row) if row.get("status") == "ok" else "It has no captions."
         return " ".join(["No transcript.", *(said.get("notes") or [said["message"]])[-1:]])
     saved.keep(_WL_ROOT, fetched)
     return summarize.why_not(_WL_ROOT, _wl_index().get(vid) or {})
@@ -1625,14 +1632,14 @@ def wl_rank(body: _WlRankBody):
     """Keep one answer: a round (`tiers`, best first), or one video placed (`video_id`, level with `level`, or
     between `above` and `below`). Answers with where every ranked video now stands."""
     ratings, ids = _wl_rankable()
-    if body.axis not in ranks.AXES or not body.key or (body.tiers is None) == (body.video_id is None):
-        return JSONResponse({"ok": False, "error": "bad_body", "message": "an axis, a key, and tiers or a video"},
+    if not body.key or (body.tiers is None) == (body.video_id is None):
+        return JSONResponse({"ok": False, "error": "bad_body", "message": "a key, and tiers or a video"},
                             status_code=400)
     try:
         if body.tiers is not None:
-            ranks.record_round(_WL_ROOT, body.axis, body.key, body.tiers, ids)
+            ranks.record_round(_WL_ROOT, body.key, body.tiers, ids)
         else:
-            ranks.place(_WL_ROOT, body.axis, body.key, body.video_id, ids, above=body.above, below=body.below,
+            ranks.place(_WL_ROOT, body.key, body.video_id, ids, above=body.above, below=body.below,
                         level=body.level, again=body.again)
     except ValueError as e:
         return JSONResponse({"ok": False, "error": "conflict", "message": str(e)}, status_code=409)
@@ -1641,9 +1648,7 @@ def wl_rank(body: _WlRankBody):
 
 @app.post("/api/wl/unrank")
 def wl_unrank(body: _WlUnrankBody):
-    if body.axis not in ranks.AXES:
-        return JSONResponse({"ok": False, "error": "bad_body", "message": "no such axis"}, status_code=400)
-    ranks.undo(_WL_ROOT, body.axis, body.key)
+    ranks.undo(_WL_ROOT, body.key)
     ratings, ids = _wl_rankable()
     for vid in ids & set(leaving.load(_WL_ROOT)):   # one that lost its place may have been said "Remove" for
         _wl_void_remove(vid)

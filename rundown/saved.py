@@ -4,7 +4,8 @@
 fetches its transcript. wl/saved.json remembers which videos came in this way:
 those without `listed` were never on YouTube's list, so scripts/mark_left.py must
 not take their absence from it for "watched".
-Its fields: saved_at; listed (when it was first read off YouTube's list); tries + next_try while the transcript is still owed; and the
+Its fields: saved_at; listed (when it was first read off YouTube's list, or known to be on it); pasted (a link waiting for captions:
+its summary was asked for, so it is written even if the video was watched meanwhile); tries + next_try while the transcript is still owed; and the
 file-wide quiet_until, set when YouTube blocks us; blocked, when the next try is the browser's turn.
 """
 from __future__ import annotations
@@ -183,6 +184,31 @@ def keep(root: Path, result) -> None:
         _fill(root, video_id, result, {})
         if video_id in data["videos"]:
             _settle(root, video_id, "ok")
+
+
+def later(root: Path, video_id: str) -> None:
+    """A pasted link whose video has no captions yet: onto the list if new, and tried again as a shared one is."""
+    meta = fetch_oembed(video_id)
+    with _lock:
+        if _ok(root, video_id):   # a later try got it while this paste was out
+            return
+        data = load(root)
+        now = _now().isoformat()
+        new = {"saved_at": now, "tries": 0, **({"listed": now} if video_id in _ids(root / "index.csv") else {})}
+        entry = data["videos"].setdefault(video_id, new)   # listed: one from a grab is on YouTube's list
+        entry["pasted"] = True
+        _write(root, data)
+        _put_on_top(root, video_id, meta)
+        if not owed(root, video_id):
+            _fill(root, video_id, None, {"status": "no_captions"})
+            _settle(root, video_id, "no_captions")
+    start(root)
+
+
+def owed(root: Path, video_id: str) -> bool:
+    """It was tried without luck, and will be again."""
+    entry = load(root)["videos"].get(video_id, {})
+    return bool(entry.get("tries") and entry.get("next_try"))
 
 
 def _settle(root: Path, video_id: str, status: str, way: str = "") -> None:

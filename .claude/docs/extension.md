@@ -36,7 +36,7 @@ and maybe display it underneath right above the comments." An unpacked Manifest 
   already written, `POST` writes it, only at the press.
 - **Your review** (owner, 2026-12-25: "more concise, no text input or anything"; since 2026-12-30 in the board's
   words and look): was the gist enough (`watch_need`), how you finished it (`consumed_via`), Finish, then "Rank it"
-  (the board at `/wl#rank=<id>`) or your places. No grade or score buttons (owner, 2026-12-27) and no note: don't add
+  (the board at `/wl#rank=<id>`) or your place. No grade or score buttons (owner, 2026-12-27) and no note: don't add
   them. It stores what the
   board's form stores and follows its rules (board-ui.md "Your review"): nothing sent per tap; all of it at Finish, or on Hide,
   another video or leaving the tab; only touched fields; only Finish marks it done.

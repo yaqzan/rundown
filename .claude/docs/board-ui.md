@@ -6,7 +6,7 @@ opens. `body.reading` is the switch; one row markup serves both and CSS decides 
 
 **Design for the owner's three screens** (desktop, laptop, phone: sizes in their global `docs/displays.md`). The desktop
 is very wide, so a column narrower than what it sits under or in must be centred, never left to hug the left edge
-(owner, 2026-12-23): the gist under the player, Done's ranked lists with their tools row.
+(owner, 2026-12-23): the gist under the player, and any list with its tools row.
 
 - **Feed:** thumbnail with the reading time and length on it, grade box where YouTube puts the channel picture. Nothing is
   open until you click.
@@ -54,7 +54,6 @@ is very wide, so a column narrower than what it sits under or in must be centred
   **All of it** (owner, 2026-12-24, on a comedy skit: "you have to see all of it"): `watch_whole` videos keep the summary
   and stills but show no bar and no rows, say "Watch it · All of it" and count as watch in the mode filters. A note or
   reason written for another verdict is dropped (`server.py`).
-- Done's Enjoy / Learn / Use axes show a **single-column list**, not cards: it is one ranking.
 
 ## Look
 
@@ -113,7 +112,8 @@ The phone reaches this computer over Tailscale, sometimes through a relay, so by
 - **Queueing never makes you wait** (owner, 2026-12-24: "optimistic load like it was queued instantly and I can proceed
   while the background sets it up"). `static/jobs.js` (both pages, served as `/jobs.js` so it is never stale) puts a row
   under the header at the paste, before the server is asked, and frees the box. The row goes Queued, Getting the
-  transcript, Writing the summary, then "Read it", or why not with "Try again". Nothing opens or moves by itself, and the
+  transcript, Writing the summary, then "Read it", or why not with "Try again"; one still without captions says it is
+  tried again by itself, is looked at once a minute, and has both buttons. Nothing opens or moves by itself, and the
   board reloads its list only at "Read it". Rows live in this browser (`rundown-jobs`); one the server doesn't know (page
   left too early, server restarted) is asked for again. Hidden while a video is open (it would push the player down):
   the toast says it is queued there.
@@ -153,7 +153,7 @@ The phone reaches this computer over Tailscale, sometimes through a relay, so by
 - **Best first**: done videos sink, then grade, then the user's own grades, then `post.score`, the
   `reader_score` the grade was cut from. It used to be the July guess from the title (`tiers.csv`), which put the
   right videos in S in the wrong order. Unread ones come last in a grade, by that guess. In Done,
-  one axis at a time (Overall / Enjoy / Learn / Use / Claude) replaces the sort menu.
+  Overall (your ranking) or Claude replaces the sort menu.
 
 - After the video count, one quiet sentence only while the last read of Watch Later failed or none has come for 3 days (`GET /api/wl/sync`,
   asked at each load; extension.md "Watch Later sync"). Nothing shows when it works.
@@ -164,11 +164,11 @@ The phone reaches this computer over Tailscale, sometimes through a relay, so by
 reviewed yet which is essentially what clear out is").
 - **Two sections, one page** (owner picked "B" from mockups, 2026-12-26, over a stage switch with S to F buttons on each
   card): "To rank n" on top, "Ranked n" below, each in the picked sort, each heading only when it has videos. They replace
-  the video count. The Watch Later lines sit under "Ranked" (above the list until that heading is drawn). No sections on
-  Enjoy, Learn or Use (one ranking), in the let-go list or for a pasted link.
-- A video to rank reads "Not ranked" behind a dot on Enjoy, Learn and Use, where no heading says so. **It can't come off
-  Watch Later until reviewed** (owner, 2026-12-26: "In order to remove from watch later, it should be reviewed"): ranked
-  on all three, or graded or scored by hand before ranking existed. Until then no Remove, Keep there or place in "Remove
+  the video count. The Watch Later lines sit under "Ranked" (above the list until that heading is drawn). No sections
+  in the let-go list or for a pasted link.
+- **A video to rank can't come off
+  Watch Later until reviewed** (owner, 2026-12-26: "In order to remove from watch later, it should be reviewed"): ranked,
+  or graded or scored by hand before ranking existed. Until then no Remove, Keep there or place in "Remove
   all", and a Remove said earlier doesn't count (`leaving.states`, so the server and extension hold to it too).
 - One marked "Not for me" (that is an answer), or once scored by hand without a grade, and still on YouTube's Watch Later (`leaving: staged`), stays
   there until the owner says so: "Remove" / "Keep there" on its card, or "Remove all n" in the lines under "Ranked" (**only the cards
@@ -179,7 +179,7 @@ reviewed yet which is essentially what clear out is").
 - **"Not for me" ones are never mixed in with the finished videos** (owner picked "B" from screenshots, 2026-12-26):
   in the lines under "Ranked", "47 videos you let go are still on it too. Remove all 47 / Show them". That button takes all of them,
   drawn or not (narrowed by search and filters). "Show them" swaps the list for just those (Keep there, Don't remove),
-  "Back to finished" swaps back, as do a new search and a filter; no Show on Enjoy / Learn / Use. The Done tab's number includes them.
+  "Back to finished" swaps back, as do a new search and a filter. The Done tab's number includes them.
 - The buttons are hidden in Up next (watch page).
 
 ## Topics (`SIDE_TABS`)
@@ -270,7 +270,7 @@ when watching adds something**), "Read it, 4 min" / "Read 4 min, watch 16 min" /
 dotted phrases ("No need to watch", "Worth watching too", "Summary isn’t enough"; "Title delivers" / "Title only partly delivers" / "Title doesn’t deliver")
 whose detail (`watch_why` then `verdict_note`; `title_says` or `title_answer`, the summary's one-line answer to the title) is **only a tooltip** (hover, focus, tap). No prose under it.
 The title phrase was once left off videos that deliver; the owner missed the line and picked this over printing it (2026-12-26). Keep the icons' own class names (`wayicon`): with plain `.dot` something in the owner's browser positioned the
-circle on top of the words (2026-12-24; a clean browser drew it right). Proximity matters to them: minutes set off to a side were refused. Then the gist, three meters (Claude's guess for you until you rank it, then your place as 1 to 5), and last **Your review**. Pace, exact date and
+circle on top of the words (2026-12-24; a clean browser drew it right). Proximity matters to them: minutes set off to a side were refused. Then the gist, three meters (Claude's guess for you), and last **Your review**. Pace, exact date and
 Claude's own score are only in the tooltip of the channel line.
 
 **The gist is set like a magazine** (owner's pick of three mockups, 2026-12-23; it was "kind of a word wall"): no box, Source
@@ -310,7 +310,7 @@ needed"). No YouTube button either: the player has its own link.
   2026-12-24): "Finish", or once it is logged done, a disabled "✓ Finished" "and thats it", with no undo link. Changing
   anything in the form lights "Finish" again (it has a draft), and a mark made by scrolling or listening leaves it lit. "Not for me, hide it" sits beside it until it is done.
   **No grade or score buttons** (owner, 2026-12-27: no more "assign it a review score unreliably"). A finished video
-  shows "Rank it", or its place on Enjoy, Learn and Use with "Rank again". Only a video with nothing to read and not
+  shows "Rank it", or "Ranked 4 of 47" with "Rank again". Only a video with nothing to read and not
   yet watched has letter buttons: a guess.
 - The extension has a short copy of this form (extension.md): a change to what it stores touches both.
 - **Nothing is sent while the form is filled in** (owner, 2026-12-24: saving every tap made "the site incredibly slow";
@@ -348,27 +348,27 @@ bracket at 1 or more; calendar months gave "0mo", and a 12-month gate gives "0y"
 
 ## Ranking (the Rank tab)
 
-Owner (2026-12-27): rank finished videos the way Arbiter does, on Enjoy, Learn and Use, with no score to assign; "the
-overall rank becomes a subset of the 3 elo scores automatically". Then (2026-12-29), on placing every video by
+Owner (2026-12-27): rank finished videos the way Arbiter does, with no score to assign. Then (2026-12-29), on placing every video by
 itself: "a really slow sorting method, what we need to do is do 6 at a time ... look at how arbiter does it".
 Storage and maths: watch-later.md "Ranking". The screen is Arbiter's `RankPage.tsx`: change them knowing that.
-- **A backlog is rounds of six**, one axis at a time: **a row of six dragged into order, best first, then Submit**
+- **A backlog is rounds of six**: **a row of six dragged into order, best first, then Submit**
   (owner, 2026-12-29, in place of Arbiter's clicking one by one). On the phone the row stands up, all six on one screen.
   "=" on the seam between two ties them; dragging a card drops its ties. "Skip these", "Undo the last one"; keys S, Z.
   **Only Submit saves.** A save that fails keeps the order on screen and Submit sends it again under the same `key`.
   Taps within half a second of a new question are ignored (iOS counts both taps of a double tap as first ones).
   Dragging is pointer events (mouse and finger): the other cards move, never the one in hand,
   and a redraw waits while it is held (`rankDrag`).
-- **A video finished later is placed by itself**, its three questions in turn: up to 5 ranked videos, best at the top,
+- **A video finished later is placed by itself**: up to 5 ranked videos, best at the top,
   tap a "Here" between two, or one it ties with. A gap with more videos inside asks again within them ("Back a step").
   Six or more newly finished at once get rounds.
 - The server picks each question (`GET /api/wl/rank/next`); the page draws it. One save at a time and no taps until
   the next question is there (`rankBusy`); each answer has a `key`, so a second send is refused.
 - **Nothing is saved without a tap**: a grade can queue a video off Watch Later.
 - "Rank it" (toast after Finish, and the video's page) asks about that video first. "Rank again" there places it
-  anew on all three; each old place stands until its new one is saved. Grades and Watch Later move on the board when
+  anew; its old place stands until the new one is saved. Grades and Watch Later move on the board when
   you leave the screen (`rankDirty`).
-- Done's Overall / Enjoy / Learn / Use sort by your places; the last three are a numbered single column.
+- Done's Overall sorts by your place. **One question since 2027-01-01** ("Which was most worth your time?", proposed, the owner said go), not Enjoy, Learn and Use; those
+  words are left only on Claude's guesses (the meters, and the sorts in Filter).
 
 ## Server surface (rundown/server.py)
 

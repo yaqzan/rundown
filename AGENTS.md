@@ -24,7 +24,7 @@ watch-later.md "Data location".
 - [.claude/docs/board-ui.md](.claude/docs/board-ui.md) — /wl board conventions:
   look, grade boxes, reader, ranking, deploy/verify rules.
 - [.claude/docs/extension.md](.claude/docs/extension.md) — the YouTube extension (`extension/`): the button and the Watch Later sync, how it reaches the server, how to test it.
-- Ranking finished videos (Enjoy, Learn, Use): watch-later.md "Ranking", board-ui.md "Ranking". Read the docstring of
+- Ranking finished videos: watch-later.md "Ranking", board-ui.md "Ranking". Read the docstring of
   `rundown/recelo.py` before touching the scorer.
 - [ops/windows/README.md](ops/windows/README.md) — watchdog + tunnel setup.
 - [INSTALL.md](INSTALL.md), [extension/README.md](extension/README.md), README — for people and agents who install it. A
@@ -102,7 +102,7 @@ watch-later.md "Data location".
   the "Rundown Gists" task daily on what that missed; each run also tags new videos and gives each a shelf life; `--opinion` writes a take.
 - `scripts/gist_retell.py` — writes older summaries afresh the way new ones are, keeping the rest of the page. `scripts/gist_voice.py`, which only edited
   them (`voice-edit.md`, `voice-read.md`), came before it.
-- `rundown/ranks.py` + `rundown/recelo.py` — your ranking of finished videos on three axes (rounds of six, then
+- `rundown/ranks.py` + `rundown/recelo.py` — your ranking of finished videos, one question (rounds of six, then
   placement), and its Bradley-Terry fit; grades come from it.
 - `scripts/` — pipeline tooling (see watch-later.md for the run order).
 
