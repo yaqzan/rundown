@@ -73,7 +73,8 @@ makes a video skippable. `channels.md` holds a lean for channels they save a lot
 To change how the summaries sound, copy `rundown/prompts/manner.md` to `wl/manner.md` and replace its story with pieces of
 summaries they liked. An opening, a middle paragraph and an ending are enough.
 
-A video with over 10,000 words of talk (about an hour) gets a long summary in chapters instead of a short one. `LONG_FROM` in
+A video with over 10,000 words of talk (about an hour) gets a long summary in chapters instead of a short one; a list ("13 things") gets
+its numbered one, and the long one beside it the next day. `LONG_FROM` in
 `scripts/gist_write.py` is where that starts.
 
 ## 4. Optional: import a Watch Later list

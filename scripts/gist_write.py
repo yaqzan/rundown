@@ -17,7 +17,8 @@ Without --apply it only lists. For each video:
   1. write    rundown/prompts/summary.md and manner.md (your own wl/manner.md if there is one), to a length that follows
               the transcript's; numbered.md for a video that is a list and whose title says so ("13 things", "every ...
               explained"), which is asked first and kept in wl/lists.json. From LONG_FROM words spoken the brief gets
-              long.md: chapters, and room for the scenes and the jokes. That is then the video's only summary.
+              long.md: chapters, and room for the scenes and the jokes. That is then the video's only summary;
+              a list that long keeps its numbered one, and --saved adds the long version beside it
   2. check    the text against the transcript, and names the captions misheard; a long one is also read for lines that
               don't sound right (ear.md), then checked again by a stronger model
   3. judge    verdict.md: worth watching, scores, whether the title delivers (sees the cover and three frames)
@@ -163,9 +164,10 @@ def _put(path: Path, text: str) -> None:
 
 
 def ask(system: str, user: str, schema: dict, model: str, images: list[bytes] = (), web: bool = False,
-        effort: str | None = None, once: bool = False, spent: list | None = None) -> dict:
+        effort: str | None = None, store: bool = False, spent: list | None = None) -> dict:
     """One call in an empty folder, with no settings and no MCP: the transcript is a stranger's text.
-    `once`: nothing is cached for a second call, which halves what a lone one costs. `spent` gets the call's usage."""
+    `store`: keep the prompt for the next turn. Measured 2027-01-01: add_take, which searches the web, reads it back; for the calls
+    without a search storing costs more than it saves. Not measured: opinion. `spent` gets the call's usage."""
     content = [{"type": "image", "source": {"type": "base64", "media_type": "image/jpeg",
                                             "data": base64.b64encode(i).decode()}} for i in images]
     content.append({"type": "text", "text": user})
@@ -181,7 +183,7 @@ def ask(system: str, user: str, schema: dict, model: str, images: list[bytes] = 
                  "--output-format", "stream-json", "--verbose", "--json-schema", json.dumps(schema)],
                 input=json.dumps({"type": "user", "message": {"role": "user", "content": content}}) + "\n",
                 capture_output=True, text=True, encoding="utf-8", cwd=folder, timeout=900,
-                env={**{k: v for k, v in os.environ.items() if k != "CLAUDECODE"}, **({"DISABLE_PROMPT_CACHING": "1"} if once else {})},
+                env={**{k: v for k, v in os.environ.items() if k != "CLAUDECODE"}, **({} if store else {"DISABLE_PROMPT_CACHING": "1"})},
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         except (OSError, subprocess.TimeoutExpired) as e:
             raise ClaudeDown(f"{type(e).__name__}: {str(e)[:200]}") from None
@@ -308,7 +310,7 @@ def add_take(title: str, source: str, text: str) -> tuple[str, list[str]]:
     try:
         out = ask(_prompt("take.md"), f"TITLE: {title}\n\n===== TRANSCRIPT =====\n\n{source}\n\n"
                   f"===== SUMMARY HE READ =====\n\n{text}",
-                  _object(paragraph=TEXT, sources={"type": "array", "items": TEXT}), TAKER, web=True)
+                  _object(paragraph=TEXT, sources={"type": "array", "items": TEXT}), TAKER, web=True, store=True)
     except ValueError as e:   # refused, on videos about viruses: the summary goes out without it
         print(f"no paragraph for {title[:60]}: {str(e)[:100]!r}")
         return "", []
@@ -580,18 +582,27 @@ def long_page(video_id: str, row: dict, short: Path) -> list[str]:
 
 
 def long_pages(ids: list[str], most: int, apply: bool) -> int:
-    """Long versions for the long videos whose only summary is a short one, best grade first."""
-    lists, rows, ratings, found = _json(ROOT / "lists.json"), index_rows(), _json(ROOT / "ratings.json"), {}
+    """Long versions for the long videos whose only summary is a short or a numbered one, best grade first."""
+    rows, ratings, found = index_rows(), _json(ROOT / "ratings.json"), {}
     have = {p.stem.split("-", 1)[1] for p in (ROOT / "long").glob("*-*.md")}
     for p in (ROOT / "summaries").glob("*-*.md"):
         v = p.stem.split("-", 1)[1]
         row, mine = rows.get(v, {}), ratings.get(v, {})
-        if int(row.get("words") or 0) >= LONG_FROM and row["transcript_file"] and v not in have and not lists.get(v) \
+        if int(row.get("words") or 0) >= LONG_FROM and row["transcript_file"] and v not in have \
                 and not (mine.get("dropped") or mine.get("watched")) and "long" not in (r := ratings_in(p)):
             found[v] = -r.get("reader_score", 0), p
     order = [v for v in ids if v in found] if ids else sorted(found, key=lambda v: found[v][0])[:most or None]
     return each_page(order, lambda v: long_page(v, rows[v], found[v][1]), "long", rows, apply, 6,
                      lambda v: f"{int(rows[v]['words']):,} words spoken")
+
+
+def long_lists() -> None:
+    """A long list video gets both (owner, 2027-01-01): its numbered summary, and in the daily run a long version beside it,
+    so that a pasted link doesn't wait for it. Three days of tries; after that it is left to --long."""
+    new = [p.stem.split("-", 1)[1] for p in (ROOT / "summaries").glob("*-*.md")
+           if time.time() - p.stat().st_mtime < 3 * 86400 and "numbered" in ratings_in(p)]
+    if new:
+        long_pages(new, 0, True)
 
 
 def number_pages(ids: list[str], most: int, apply: bool) -> int:
@@ -612,7 +623,6 @@ def each_page(order: list[str], work, done: str, rows: dict, apply: bool, at_onc
             print(f"{v}  {about(v)}  {rows[v]['title'][:70]}")
         print(f"{len(order)} to make {done} (DRY RUN, --apply to do it)")
         return 0
-    os.environ["DISABLE_PROMPT_CACHING"] = "1"   # each prompt is sent once; storing it doubles its price
     failed = down = left = 0
     stopped = False
     with ThreadPoolExecutor(at_once) as pool:
@@ -858,7 +868,7 @@ def shelve(rows: dict[str, dict], most: int | None = None) -> int:
 
     def some(batch: list[str]) -> int:
         answers = ask(_prompt("shelf.md"), "\n".join(line(n, v) for n, v in enumerate(batch)), _object(videos=_list(
-            n={"type": "integer"}, shelf={"enum": list(SHELVES)})), CHECKER, once=True, spent=spent)["videos"]
+            n={"type": "integer"}, shelf={"enum": list(SHELVES)})), CHECKER, spent=spent)["videos"]
         added = 0
         with TAGGING:
             done = _json(ROOT / "shelf.json")
@@ -900,7 +910,7 @@ def opinion(video_id: str) -> None:
                       f"Today: {datetime.now():%Y%m%d}\n\n===== TRANSCRIPT =====\n\n{said}\n\n"
                       f"===== SUMMARY THE READER SAW (its \"One more thing\" was added by another writer and is not from "
                       f"the video) =====\n\n{page}",
-              _object(take=TEXT, sources={"type": "array", "items": TEXT}), WRITER, web=True, effort="medium", once=True)
+              _object(take=TEXT, sources={"type": "array", "items": TEXT}), WRITER, web=True, effort="medium")
     if not got["take"].strip():
         raise ValueError("an empty take")
     (ROOT / OPINIONS).mkdir(exist_ok=True)
@@ -998,6 +1008,8 @@ def main() -> int:
             print(f"missing lines still missing: {e}")
     if not a.apply or not videos:
         if a.apply:
+            if a.saved:
+                long_lists()
             tag_new()
         for vid, row in videos[:40]:
             print(f"{vid}  {row['title'][:70]}")
@@ -1054,6 +1066,8 @@ def main() -> int:
         if down == 2 or (errors and not done and len(errors) >= 5):   # it is Claude, not the videos: carry on another time
             return 3
     fill_heads()   # what fails here is picked up by the next run
+    if a.saved:
+        long_lists()
     tag_new()      # last: a summary never waits on it
     return 1 if failed else 0
 

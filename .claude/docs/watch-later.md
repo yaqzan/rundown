@@ -49,7 +49,7 @@ stage is resumable and rerunnable.
 | lists.json | gist_write / by hand | video id -> its items, for a video whose summary is numbered; `[]` = prose. An entry is never written over |
 | cleared.json | board | the owner's answer for a tag of old videos |
 | pages/<name>.json | topic_page | topic pages; `pages/reading/` keeps what each transcript gave |
-| ranks.json | board | your ranking of finished videos, one list per axis (below) |
+| ranks.json | board | your ranking of finished videos (below) |
 
 Also in wl/: `manner.md` (how summaries should sound), `taste.md` (the rubric — grade=appeal, mode, datedness,
 visual-necessity, already-known discount, fickle-human rule),
@@ -109,7 +109,10 @@ Owner (2026-12-23): handing over a transcript to paste into Claude "is the old f
 - `/?url=` runs by itself, except when another website sent the visit (owner, 2026-12-23): `GET /` redirects that to
   `&ask=1` (by `Sec-Fetch-Site`) and the page waits for a click. The page only self-runs at the path `/`, so
   `/static/index.html` can't skip the check.
-- A video new to the list goes into saved.json too (same `mark_left.py` reason as above); one from a grab does not.
+- **No captions yet: it is tried again by itself**, as a shared one is (`saved.later`; owner, 2027-01-01), and its summary follows. The answer is `failed` with
+  `again: true`, so an extension that doesn't know `again` still says something true. The row on the page stays and looks once a minute.
+- A video new to the list goes into saved.json too (same `mark_left.py` reason as above); one from a grab does not,
+  unless it waits for captions (then with `listed`, so a regrab still counts it).
 - What a restart drops, the page asks for again when it is next open; a saved video is also picked up by the 5:30 task.
   Claude being down shows on the row, with "Try again".
 
@@ -125,7 +128,8 @@ tagged again. `--tags --apply` tags everything untagged (the library took 71 s).
 only videos tagged after it. **To give the library a tag added later** (done once, 2026-12-25): back up `tags.json`,
 judge each video on its summary and what is known of the channel, not on keywords (a short line each first, the full
 summary for the likely ones, then channel and title again for the rest), and only append to entries, so the first tag
-stays put. Give it an icon in `tag-icons.json`. `topics.json`, `topics-none.json` and `areas.json` are the one-topic scheme this replaced:
+stays put. Give it an icon in `tag-icons.json`. **All tags were checked against the full summaries once** (owner, 2027-01-01; `wl/prose/tags/`): 336 of 2,388 videos
+changed, the comedy tag and two entries set by hand left alone. Undo: `wl/tags.backup-2027-01-01-recheck.json`. `topics.json`, `topics-none.json` and `areas.json` are the one-topic scheme this replaced:
 nothing reads them.
 
 Per video, all through `claude -p` with no settings, no MCP and an empty folder:
@@ -153,7 +157,7 @@ Per video, all through `claude -p` with no settings, no MCP and an empty folder:
   that says what the story will teach, and an ending on a long sentence.
 - **`STRICT` counts a small invented detail, feeling or closing moral as a mistake.** Of 24 known mistakes it caught 22, `CHECK` 2.
 - **A long video gets a long summary** (owner, 2026-12-27; `wl/prose/para/longer*.py`). From `LONG_FROM` words **spoken** ("I don't think
-  we should measure by the length of the video"), lists excepted. A new one gets only that; one that had a short summary keeps it and gets the
+  we should measure by the length of the video"), and a list video too (below). A new one gets only that; one that had a short summary keeps it and gets the
   long one beside it (`--long N` or ids, dry run without `--apply`; `tests/test_long.py`).
   - Length: **15% of what is said, from about 4,000 words spoken up** (`SHARE`; below that about 570 words, or less for short talk). One line
     with no step at `LONG_FROM`, which only decides on chapters. The owner turned down a steeper curve through the texts they liked:
@@ -172,6 +176,11 @@ Per video, all through `claude -p` with no settings, no MCP and an empty folder:
   Over 25 items (`LINES`) each is one short sentence. Sonnet writes these: a third of Opus 4.6's mistakes in ten videos,
   and picked blind 2 to 1; what decided was length ("The conciseness is great"), headings that read on their own and no
   em dashes. Don't ask for a closing line: every model made up a moral. (`wl/prose/numbered/`)
+- **A list video over `LONG_FROM` words gets both** (owner, 2027-01-01): the numbered summary, and a long version beside it in `wl/long/`, made by
+  the next daily run (`long_lists`), so a pasted link doesn't wait for it. One that fails three days running: `--long`.
+- **Prompts are not stored for reuse** (`ask`, `store`), except for the paragraph from beyond the video. Measured on three videos: nothing but that web
+  search and part of the verdict prompt was ever read back. Claude's take also searches, and is not measured. Everything else went from $0.60 to $0.43;
+  the paragraph without storing went up from $0.38 to $0.58.
 - `--numbered N` (or ids; dry run without `--apply`) turns the prose summaries of the videos in `lists.json` into numbered
   ones, from the old text and the transcript. Only the summary and the wording of the parts change; the old page is in
   `wl/summaries-before-numbered/`. An entry of `lists.json` is never written over: `[]` by hand keeps a video in prose.
@@ -300,17 +309,18 @@ what is said: title and channel, the summary, "One more thing"; never the rating
 
 ## Ranking (`rundown/ranks.py`)
 
-Arbiter's model (its `ranking-scoring-design.md`), on three axes of your finished videos. Replaced hand scoring (owner,
-2026-12-27).
-- `wl/ranks.json`: per axis (`enjoyment`, `interest` = Learn, `utility` = Use) a list of answers: a round (`tiers`,
+Arbiter's model (its `ranking-scoring-design.md`), on your finished videos. Replaced hand scoring (owner, 2026-12-27).
+**One question, "Which was most worth your time?"** (owner, 2027-01-01), in place of Enjoy, Learn and Use: three stalled at 3 rounds of 39.
+The Enjoy answers count as its first ones; the file keeps all three old lists untouched.
+- `wl/ranks.json`: under `worth`, a list of answers: a round (`tiers`,
   best first) or one placement (`placed`, the two neighbour `pairs`, `seed`). **What was said is stored; scores are
   refit from all of it on every read** (`rundown/recelo.py`, Bradley-Terry / Plackett-Luce; read its docstring).
 - A round is never scored as duels. A placement keeps only the neighbours (the rest came from the scores) and starts
   midway between them (`seed`), or the flat prior would pull it off the spot. The fit moves the neighbours too, so a
   placed video is under the one and over the other, not always right beside them.
-- `ROUNDS = 2`: each video is in two rounds per axis before it counts as ranked (Arbiter asks 4). Simulated on 18
-  videos: 6 rounds an axis, about 1.2 places off; 4 rounds each, 12 an axis, 0.5 off.
-- Overall = mean of the three scores; the grade is its place among ranked videos, on the same shares as Claude's.
+- `ROUNDS = 2`: each video is in two rounds before it counts as ranked (Arbiter asks 4). Simulated on 18
+  videos: 6 rounds in all, about 1.2 places off; 4 rounds each, 12 in all, 0.5 off.
+- The grade is a video's place among ranked videos, on the same shares as Claude's.
   `ranks.graded()` lays it over ratings.json for the board and Watch Later (`leaving`: ranked = reviewed, so queued to
   come off the list). ratings.json is never written with it; hand grades stand until a video is ranked. Scripts that
   read ratings.json directly see only what was said by hand.
